@@ -1,0 +1,103 @@
+"""FastAPI Application Entry Point."""
+
+from contextlib import asynccontextmanager
+from fastapi import FastAPI, Depends
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.orm import Session
+
+from backend.app.core.config import settings
+from backend.app.core.logging import logger
+from backend.app.db.base import Base
+from backend.app.db.session import engine, get_db
+from backend.app.api.v1.api import api_router
+from backend.app.schemas.health import HealthResponse
+from backend.app.services.health_service import check_health
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Application lifespan manager: handles startup and shutdown tasks."""
+    logger.info("Initializing Smart EV Battery Intelligence API...")
+    try:
+        # Create database tables if database is reachable (safe for SQLite and local dev)
+        Base.metadata.create_all(bind=engine)
+        logger.info("Database tables verified/initialized successfully.")
+
+        # Seed standard default vehicle profiles if database has none
+        from backend.app.db.session import SessionLocal
+        from backend.app.services.profile_service import ProfileService
+        seed_db = SessionLocal()
+        try:
+            ProfileService.seed_default_profiles_if_empty(seed_db)
+        finally:
+            seed_db.close()
+    except Exception as exc:
+        logger.warning(
+            f"Database auto-migration skipped on startup (DB might be offline): {exc}"
+        )
+    yield
+    logger.info("Shutting down Smart EV Battery Intelligence API...")
+
+
+app = FastAPI(
+    title=settings.PROJECT_NAME,
+    version=settings.VERSION,
+    description=(
+        "IoT-enabled EV battery monitoring and telemetry analytics platform. "
+        "Provides high-frequency telemetry ingestion, state validation, and historical analytics."
+    ),
+    openapi_url="/openapi.json",
+    docs_url="/docs",
+    redoc_url="/redoc",
+    lifespan=lifespan,
+)
+
+# Configure CORS
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.BACKEND_CORS_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Top-level root endpoint
+@app.get("/", tags=["System"])
+def root():
+    """Root metadata endpoint."""
+    return {
+        "service": settings.PROJECT_NAME,
+        "version": settings.VERSION,
+        "environment": settings.ENVIRONMENT,
+        "docs_url": "/docs",
+        "health_url": "/health",
+        "api_v1_prefix": "/api/v1",
+    }
+
+
+# Top-level health check endpoint
+@app.get(
+    "/health",
+    response_model=HealthResponse,
+    tags=["Health"],
+    summary="Root Health Check",
+    description="Confirms that the API is running and independently reports database connectivity.",
+)
+def root_health(db: Session = Depends(get_db)) -> HealthResponse:
+    """Check API running state and database connectivity status."""
+    return check_health(db)
+
+
+# Mount versioned API router
+app.include_router(api_router, prefix="/api/v1")
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(
+        "backend.app.main:app",
+        host=settings.BACKEND_HOST,
+        port=settings.BACKEND_PORT,
+        reload=settings.DEBUG,
+    )
