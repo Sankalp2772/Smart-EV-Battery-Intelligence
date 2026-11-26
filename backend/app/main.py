@@ -35,8 +35,15 @@ async def lifespan(app: FastAPI):
         logger.warning(
             f"Database auto-migration skipped on startup (DB might be offline): {exc}"
         )
+
+    # Start background MQTT ingestion service if enabled
+    from backend.app.services.mqtt_service import mqtt_service
+    mqtt_service.start()
+
     yield
+
     logger.info("Shutting down Smart EV Battery Intelligence API...")
+    mqtt_service.stop()
 
 
 app = FastAPI(

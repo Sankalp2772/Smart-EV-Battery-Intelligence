@@ -36,6 +36,35 @@ class Settings(BaseSettings):
     # Ingestion constraints
     MAX_BATCH_SIZE: int = 500
 
+    # MQTT Ingestion Service configuration
+    MQTT_ENABLED: bool = Field(default=False, description="Enable MQTT telemetry listener")
+    MQTT_BROKER_HOST: str = Field(default="localhost", description="MQTT Broker Host")
+    MQTT_BROKER_PORT: int = Field(default=1883, description="MQTT Broker Port")
+    MQTT_USERNAME: str = Field(default="", description="MQTT Broker Username")
+    MQTT_PASSWORD: str = Field(default="", description="MQTT Broker Password")
+    MQTT_CLIENT_ID: str = Field(default="smart_ev_backend", description="MQTT Client ID")
+    MQTT_TOPIC: str = Field(default="smart-ev/telemetry/+", description="MQTT Subscription Topic")
+    MQTT_QOS: int = Field(default=1, description="MQTT Quality of Service (0, 1, or 2)")
+    MQTT_KEEPALIVE: int = Field(default=60, description="MQTT Keepalive interval in seconds")
+
+    # MQTT Reliability, Security & Freshness Policies
+    MQTT_REQUIRE_ENROLLMENT: bool = Field(
+        default=True,
+        description="Only accept telemetry from explicitly registered vehicle profiles",
+    )
+    MQTT_MAX_FUTURE_SECONDS: float = Field(
+        default=60.0,
+        description="Maximum allowed future timestamp drift in seconds for live telemetry",
+    )
+    MQTT_MAX_AGE_SECONDS: float = Field(
+        default=86400.0,
+        description="Maximum allowed age in seconds (24h default) for live telemetry before rejection",
+    )
+    MQTT_QUEUE_MAXSIZE: int = Field(
+        default=1000,
+        description="Maximum in-memory bounded queue size for asynchronous MQTT processing",
+    )
+
     @field_validator("BACKEND_CORS_ORIGINS", mode="before")
     @classmethod
     def assemble_cors_origins(cls, v: Union[str, List[str]]) -> List[str]:

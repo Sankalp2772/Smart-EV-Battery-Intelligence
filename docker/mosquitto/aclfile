@@ -1,0 +1,10 @@
+# Topic-level Access Control List for Smart EV Telemetry
+
+# Backend API Service (Subscribe to all telemetry channels)
+user backend_worker
+topic read smart-ev/telemetry/+
+topic readwrite smart-ev/status/#
+
+# Hardware Device Role (Can only publish to its assigned vehicle topic)
+pattern write smart-ev/telemetry/%u
+pattern read smart-ev/commands/%u

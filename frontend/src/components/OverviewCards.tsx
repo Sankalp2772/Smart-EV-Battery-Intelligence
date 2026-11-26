@@ -16,9 +16,9 @@ interface OverviewCardsProps {
 export const OverviewCards: React.FC<OverviewCardsProps> = ({ telemetry }) => {
   if (!telemetry) {
     return (
-      <div className="card empty-state" style={{ padding: '2rem' }}>
+      <div className="card empty-state" style={{ padding: '2.5rem 1.5rem' }}>
         <p className="empty-state-title">No Active Telemetry</p>
-        <p style={{ fontSize: '0.85rem' }}>
+        <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>
           Select a vehicle or submit telemetry records to monitor live pack dynamics.
         </p>
       </div>
@@ -42,28 +42,32 @@ export const OverviewCards: React.FC<OverviewCardsProps> = ({ telemetry }) => {
   const isDischarging = current > 0.05
   const isCharging = current < -0.05
 
-  // SOC styling
+  // SOC styling with modern gentle colors
   const socColor =
-    soc > 50 ? 'var(--accent-green)' : soc > 20 ? 'var(--accent-yellow)' : 'var(--accent-rose)'
+    soc > 50 ? '#059669' : soc > 20 ? '#d97706' : '#e11d48'
+  const socTrackBg =
+    soc > 50 ? 'rgba(5, 150, 105, 0.12)' : soc > 20 ? 'rgba(217, 119, 6, 0.12)' : 'rgba(225, 29, 72, 0.12)'
 
   // Temperature styling
   const tempColor =
     battery_temperature >= 45.0
-      ? 'var(--accent-rose)'
+      ? '#e11d48'
       : battery_temperature >= 35.0
-      ? 'var(--accent-yellow)'
-      : 'var(--accent-blue)'
+      ? '#d97706'
+      : '#0284c7'
 
   return (
     <div className="kpi-grid" aria-label="Real-time KPI Overview">
       {/* State of Charge (SOC) */}
-      <div className="card">
+      <div className="card" style={{ borderTop: `3px solid ${socColor}` }}>
         <div className="card-header">
           <span>State of Charge (SOC)</span>
-          <BatteryCharging size={16} color={socColor} />
+          <div style={{ padding: '4px', borderRadius: '8px', background: socTrackBg }}>
+            <BatteryCharging size={18} color={socColor} />
+          </div>
         </div>
         <div className="card-value">
-          <span>{soc.toFixed(1)}</span>
+          <span style={{ color: socColor }}>{soc.toFixed(1)}</span>
           <span className="card-unit">%</span>
         </div>
         <div className="soc-progress-track">
@@ -72,85 +76,109 @@ export const OverviewCards: React.FC<OverviewCardsProps> = ({ telemetry }) => {
             style={{ width: `${Math.min(100, Math.max(0, soc))}%`, backgroundColor: socColor }}
           />
         </div>
-        <div className="card-footer">
+        <div className="card-footer" style={{ justifyContent: 'space-between' }}>
           <span>Usable capacity indicator</span>
+          <span className="badge badge-green" style={{ fontSize: '0.7rem' }}>
+            {soc > 80 ? 'Optimal' : soc > 20 ? 'Normal' : 'Low'}
+          </span>
         </div>
       </div>
 
       {/* Instantaneous Electrical Power */}
-      <div className="card">
+      <div className="card" style={{ borderTop: `3px solid ${isDischarging ? '#0284c7' : isCharging ? '#059669' : '#94a3b8'}` }}>
         <div className="card-header">
           <span>Instantaneous Power</span>
-          <Zap size={16} color={isDischarging ? '#38bdf8' : isCharging ? '#10b981' : '#94a3b8'} />
+          <div style={{ padding: '4px', borderRadius: '8px', background: isDischarging ? 'rgba(2, 132, 199, 0.1)' : isCharging ? 'rgba(5, 150, 105, 0.1)' : '#f1f5f9' }}>
+            <Zap size={18} color={isDischarging ? '#0284c7' : isCharging ? '#059669' : '#64748b'} />
+          </div>
         </div>
         <div className="card-value">
           <span>{Math.abs(instantaneous_power_kw).toFixed(2)}</span>
           <span className="card-unit">kW</span>
         </div>
         <div className="card-footer">
-          {isDischarging && <span style={{ color: 'var(--accent-blue)' }}>⚡ Discharging (Motor)</span>}
-          {isCharging && <span style={{ color: 'var(--accent-green)' }}>🔌 Regenerating / Charge</span>}
-          {!isDischarging && !isCharging && <span>Pack Idle (0 kW)</span>}
+          {isDischarging && (
+            <span className="badge badge-blue">⚡ Discharging (Motor)</span>
+          )}
+          {isCharging && (
+            <span className="badge badge-green">🔌 Regenerating / Charge</span>
+          )}
+          {!isDischarging && !isCharging && (
+            <span className="badge" style={{ background: '#f1f5f9', color: '#64748b' }}>Pack Idle (0 kW)</span>
+          )}
         </div>
       </div>
 
       {/* Battery Pack Temperature */}
-      <div className="card">
+      <div className="card" style={{ borderTop: `3px solid ${tempColor}` }}>
         <div className="card-header">
           <span>Battery Temperature</span>
-          <Thermometer size={16} color={tempColor} />
+          <div style={{ padding: '4px', borderRadius: '8px', background: 'rgba(2, 132, 199, 0.1)' }}>
+            <Thermometer size={18} color={tempColor} />
+          </div>
         </div>
-        <div className="card-value" style={{ color: tempColor }}>
-          <span>{battery_temperature.toFixed(1)}</span>
+        <div className="card-value">
+          <span style={{ color: tempColor }}>{battery_temperature.toFixed(1)}</span>
           <span className="card-unit">°C</span>
         </div>
         <div className="card-footer">
-          <span>Ambient: {ambient_temperature != null ? `${ambient_temperature.toFixed(1)}°C` : 'N/A'}</span>
+          <span>Ambient: {ambient_temperature !== null && ambient_temperature !== undefined ? `${ambient_temperature.toFixed(1)}°C` : 'N/A'}</span>
         </div>
       </div>
 
-      {/* Pack Voltage & Current */}
-      <div className="card">
+      {/* Pack Terminal Voltage & Current */}
+      <div className="card" style={{ borderTop: '3px solid #7c3aed' }}>
         <div className="card-header">
-          <span>Pack Voltage / Current</span>
-          <Gauge size={16} />
+          <span>Terminal Voltage</span>
+          <div style={{ padding: '4px', borderRadius: '8px', background: 'rgba(124, 58, 237, 0.1)' }}>
+            <Zap size={18} color="#7c3aed" />
+          </div>
         </div>
         <div className="card-value">
           <span>{voltage.toFixed(1)}</span>
           <span className="card-unit">V</span>
         </div>
-        <div className="card-footer">
-          <span>Current: {current > 0 ? `+${current.toFixed(1)}` : current.toFixed(1)} A</span>
+        <div className="card-footer" style={{ fontWeight: 550, color: current >= 0 ? '#0284c7' : '#059669' }}>
+          <span>Current: {current >= 0 ? `+${current.toFixed(1)}` : current.toFixed(1)} A</span>
         </div>
       </div>
 
-      {/* Vehicle Speed & Odometer */}
-      <div className="card">
+      {/* Ground Speed & Odometer */}
+      <div className="card" style={{ borderTop: '3px solid #0ea5e9' }}>
         <div className="card-header">
-          <span>Vehicle Speed & Distance</span>
-          <Compass size={16} />
+          <span>Vehicle Speed</span>
+          <div style={{ padding: '4px', borderRadius: '8px', background: 'rgba(14, 165, 233, 0.1)' }}>
+            <Gauge size={18} color="#0ea5e9" />
+          </div>
         </div>
         <div className="card-value">
           <span>{speed.toFixed(1)}</span>
           <span className="card-unit">km/h</span>
         </div>
         <div className="card-footer">
-          <span>Odometer: {odometer != null ? `${odometer.toFixed(1)} km` : 'N/A'}</span>
+          <Compass size={13} color="var(--text-muted)" />
+          <span>Odometer: {odometer !== null && odometer !== undefined ? `${odometer.toFixed(1)} km` : 'N/A'}</span>
         </div>
       </div>
 
-      {/* Data Source & Timestamp */}
-      <div className="card">
+      {/* Telemetry Timestamp & Provenance */}
+      <div className="card" style={{ borderTop: '3px solid #475569' }}>
         <div className="card-header">
-          <span>Telemetry Provenance</span>
-          <Clock size={16} />
+          <span>Last Observation</span>
+          <div style={{ padding: '4px', borderRadius: '8px', background: '#f1f5f9' }}>
+            <Clock size={18} color="#475569" />
+          </div>
         </div>
-        <div className="card-value" style={{ fontSize: '1.1rem', textTransform: 'capitalize' }}>
-          <span>{data_source}</span>
+        <div style={{ fontSize: '1.05rem', fontWeight: 650, color: 'var(--text-primary)', marginBottom: '0.4rem', fontFamily: 'var(--font-mono)' }}>
+          {new Date(timestamp).toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' })}
         </div>
-        <div className="card-footer">
-          <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem' }}>
-            {new Date(timestamp).toLocaleTimeString()} UTC
+        <div className="card-footer" style={{ justifyContent: 'space-between' }}>
+          <span>Source:</span>
+          <span
+            className={`badge ${data_source === 'hardware' ? 'badge-green' : data_source === 'mqtt' ? 'badge-blue' : 'badge-purple'}`}
+            style={{ textTransform: 'uppercase' }}
+          >
+            {data_source || 'simulator'}
           </span>
         </div>
       </div>

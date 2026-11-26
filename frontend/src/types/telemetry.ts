@@ -32,12 +32,24 @@ export interface DatabaseHealth {
   details?: string | null
 }
 
+export interface MQTTHealth {
+  enabled: boolean
+  connected: boolean
+  broker_host?: string | null
+  broker_port?: number | null
+  subscription_topic?: string | null
+  messages_received: number
+  messages_ingested: number
+  messages_failed: number
+}
+
 export interface HealthStatus {
   status: 'healthy' | 'degraded'
   service: string
   version: string
   environment: string
   database: DatabaseHealth
+  mqtt?: MQTTHealth | null
   timestamp: string
 }
 

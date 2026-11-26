@@ -32,8 +32,8 @@ export const CsvUploadCard: React.FC<CsvUploadCardProps> = ({
     }
   }
 
-  const handleUpload = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const handleUpload = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault()
     if (!selectedFile) {
       setUploadError('Please select a CSV or supported text file to upload.')
       return
@@ -59,153 +59,150 @@ export const CsvUploadCard: React.FC<CsvUploadCardProps> = ({
       }
       onUploadSuccess(response)
     } catch (err: unknown) {
-      const msg = err instanceof ApiError ? err.detail : 'Failed to upload CSV telemetry file.'
+      const msg = err instanceof ApiError ? err.detail : 'Failed to ingest uploaded CSV file.'
       setUploadError(msg)
     } finally {
       setIsUploading(false)
     }
   }
 
-  const handleDismissResult = () => {
-    setUploadResult(null)
+  const handleRemoveFile = () => {
+    setSelectedFile(null)
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ''
+    }
   }
 
   return (
-    <div className="card" style={{ marginBottom: '1.25rem', padding: '1rem 1.25rem' }}>
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginBottom: '0.75rem',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <Upload size={18} color="#38bdf8" />
-          <span style={{ fontWeight: 600, fontSize: '0.95rem' }}>
-            Data Source: Ingest Battery Telemetry CSV
-          </span>
+    <div
+      className="card"
+      style={{
+        marginBottom: '1.25rem',
+        padding: '1.25rem 1.5rem',
+        borderLeft: '4px solid #059669',
+      }}
+      aria-label="CSV Telemetry Upload Panel"
+    >
+      <div className="card-header" style={{ marginBottom: '0.85rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+          <div style={{ padding: '4px', borderRadius: '8px', background: 'rgba(5, 150, 105, 0.1)' }}>
+            <Upload size={18} color="#059669" />
+          </div>
+          <div>
+            <span style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--text-primary)' }}>
+              Data Source: Ingest Battery Telemetry CSV
+            </span>
+            <p style={{ fontSize: '0.775rem', color: 'var(--text-secondary)', fontWeight: 400, marginTop: '2px' }}>
+              Upload real-world drive cycle logs or BMS exports with automatic column mapping & schema validation
+            </p>
+          </div>
         </div>
-        <span
-          style={{
-            fontSize: '0.75rem',
-            color: 'var(--text-secondary)',
-            backgroundColor: 'rgba(255, 255, 255, 0.05)',
-            padding: '2px 8px',
-            borderRadius: '4px',
-          }}
-        >
-          Supports .csv & .txt (Auto Column Mapping)
-        </span>
       </div>
 
       <form onSubmit={handleUpload}>
         <div
           style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr)) auto',
-            gap: '0.75rem',
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: '1rem',
             alignItems: 'flex-end',
           }}
         >
-          {/* File Picker */}
-          <div>
-            <label
-              htmlFor="csv-file-input"
-              style={{
-                display: 'block',
-                fontSize: '0.75rem',
-                color: 'var(--text-secondary)',
-                marginBottom: '0.25rem',
-              }}
-            >
-              Select Telemetry File
+          {/* File Picker input */}
+          <div style={{ flex: '1 1 280px', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+            <label htmlFor="csv-file-input" style={{ fontSize: '0.775rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+              Telemetry File (.csv, .txt)
             </label>
-            <div style={{ position: 'relative' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <input
                 ref={fileInputRef}
                 id="csv-file-input"
+                data-testid="csv-file-input"
                 type="file"
-                accept=".csv,.txt"
+                accept=".csv,text/csv,text/plain"
                 onChange={handleFileChange}
                 disabled={isUploading}
-                data-testid="csv-file-input"
-                style={{
-                  width: '100%',
-                  padding: '0.4rem 0.6rem',
-                  fontSize: '0.8rem',
-                  backgroundColor: 'var(--bg-secondary)',
-                  border: '1px solid var(--border-color)',
-                  borderRadius: '6px',
-                  color: 'var(--text-primary)',
-                  boxSizing: 'border-box',
-                }}
+                style={{ display: 'none' }}
               />
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isUploading}
+                style={{ width: '100%', justifyContent: 'flex-start' }}
+              >
+                <FileText size={16} color="var(--text-muted)" />
+                <span
+                  style={{
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                    maxWidth: '240px',
+                    color: selectedFile ? 'var(--text-primary)' : 'var(--text-muted)',
+                  }}
+                >
+                  {selectedFile ? `Ready: ${selectedFile.name}` : 'Choose CSV file...'}
+                </span>
+              </button>
+
+              {selectedFile && (
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={handleRemoveFile}
+                  title="Remove selected file"
+                  style={{ padding: '0.55rem' }}
+                >
+                  <X size={16} />
+                </button>
+              )}
             </div>
           </div>
 
-          {/* Target Vehicle Assignment */}
-          <div>
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: '0.25rem',
-              }}
-            >
-              <label
-                htmlFor="target-vehicle-select"
-                style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}
-              >
-                Target Vehicle ID (Optional)
+          {/* Vehicle Assignment Option */}
+          <div style={{ flex: '1 1 240px', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <label htmlFor="csv-vehicle-target" style={{ fontSize: '0.775rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+                Target Vehicle Assignment
               </label>
               <button
                 type="button"
-                onClick={() => setUseCustomVehicleId(!useCustomVehicleId)}
                 style={{
+                  fontSize: '0.725rem',
+                  color: '#0284c7',
                   background: 'none',
                   border: 'none',
-                  color: '#38bdf8',
-                  fontSize: '0.7rem',
                   cursor: 'pointer',
-                  padding: 0,
+                  fontWeight: 600,
                 }}
+                onClick={() => setUseCustomVehicleId(!useCustomVehicleId)}
               >
-                {useCustomVehicleId ? 'Choose existing' : '+ Custom ID'}
+                {useCustomVehicleId ? 'Select Profile' : '+ Custom ID'}
               </button>
             </div>
 
             {useCustomVehicleId ? (
               <input
+                id="csv-vehicle-custom"
+                data-testid="custom-vehicle-input"
                 type="text"
-                placeholder="e.g. EV-FLEET-LOG-01"
+                className="select-input"
+                placeholder="Enter vehicle ID (e.g. EV-FLEET-99)"
                 value={customVehicleId}
                 onChange={(e) => setCustomVehicleId(e.target.value)}
                 disabled={isUploading}
-                data-testid="custom-vehicle-input"
-                style={{
-                  width: '100%',
-                  padding: '0.42rem 0.6rem',
-                  fontSize: '0.8rem',
-                  backgroundColor: 'var(--bg-secondary)',
-                  border: '1px solid var(--border-color)',
-                  borderRadius: '6px',
-                  color: 'var(--text-primary)',
-                  boxSizing: 'border-box',
-                }}
+                style={{ width: '100%' }}
               />
             ) : (
               <select
-                id="target-vehicle-select"
+                id="csv-vehicle-target"
                 className="select-input"
                 value={targetVehicleId}
                 onChange={(e) => setTargetVehicleId(e.target.value)}
                 disabled={isUploading}
-                style={{ width: '100%', height: '34px', fontSize: '0.8rem' }}
-                data-testid="target-vehicle-select"
+                style={{ width: '100%' }}
               >
-                <option value="">Auto-detect / from file name</option>
+                <option value="">Use ID defined in CSV file</option>
                 {profiles.map((p) => (
                   <option key={p.vehicle_id} value={p.vehicle_id}>
                     {p.display_name} ({p.vehicle_id})
@@ -215,183 +212,55 @@ export const CsvUploadCard: React.FC<CsvUploadCardProps> = ({
             )}
           </div>
 
-          {/* Upload Action Button */}
-          <div>
+          {/* Upload Button */}
+          <div style={{ flex: '0 0 auto' }}>
             <button
               type="submit"
+              data-testid="upload-submit-btn"
               className="btn btn-primary"
               disabled={!selectedFile || isUploading}
-              data-testid="upload-submit-btn"
-              style={{
-                height: '34px',
-                padding: '0 1.25rem',
-                fontSize: '0.8rem',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.4rem',
-                width: '100%',
-                justifyContent: 'center',
-              }}
+              style={{ minWidth: '150px', height: '39px' }}
             >
               {isUploading ? (
                 <>
-                  <Loader2 size={14} className="animate-spin" />
+                  <Loader2 size={16} className="spin-icon" />
                   <span>Ingesting...</span>
                 </>
               ) : (
                 <>
-                  <Upload size={14} />
-                  <span>Upload & Ingest</span>
+                  <Upload size={16} />
+                  <span>Ingest Dataset</span>
                 </>
               )}
             </button>
           </div>
         </div>
-
-        {selectedFile && (
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.4rem',
-              marginTop: '0.5rem',
-              fontSize: '0.75rem',
-              color: 'var(--text-secondary)',
-            }}
-          >
-            <FileText size={12} color="#38bdf8" />
-            <span>Ready: {selectedFile.name} ({(selectedFile.size / 1024).toFixed(1)} KB)</span>
-          </div>
-        )}
       </form>
+
+      {/* Upload Success Banner */}
+      {uploadResult && (
+        <div
+          data-testid="upload-result-summary"
+          className="alert-banner alert-success"
+          style={{ marginTop: '0.85rem' }}
+          role="status"
+        >
+          <CheckCircle2 size={18} color="#15803d" />
+          <div style={{ fontSize: '0.825rem' }}>
+            <strong>Ingestion Completed for {uploadResult.filename}</strong>: Inserted <span>{uploadResult.inserted_count}</span> records (Invalid: <span>{uploadResult.invalid_rows}</span>). Target Vehicle: <strong>{uploadResult.vehicle_id}</strong>.
+          </div>
+        </div>
+      )}
 
       {/* Upload Error Banner */}
       {uploadError && (
         <div
+          className="alert-banner alert-danger"
+          style={{ marginTop: '0.85rem' }}
           role="alert"
-          style={{
-            marginTop: '0.75rem',
-            padding: '0.5rem 0.75rem',
-            borderRadius: '6px',
-            backgroundColor: 'rgba(244, 63, 94, 0.1)',
-            border: '1px solid var(--accent-rose)',
-            color: 'var(--accent-rose)',
-            fontSize: '0.8rem',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-          }}
         >
-          <AlertTriangle size={15} />
-          <span>{uploadError}</span>
-        </div>
-      )}
-
-      {/* Upload Result Summary */}
-      {uploadResult && (
-        <div
-          data-testid="upload-result-summary"
-          style={{
-            marginTop: '0.75rem',
-            padding: '0.75rem',
-            borderRadius: '6px',
-            backgroundColor: 'rgba(56, 189, 248, 0.08)',
-            border: '1px solid rgba(56, 189, 248, 0.3)',
-            fontSize: '0.8rem',
-          }}
-        >
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'flex-start',
-              marginBottom: '0.4rem',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-              <CheckCircle2 size={15} color="var(--accent-green)" />
-              <strong style={{ color: 'var(--text-primary)' }}>
-                Ingestion Completed for {uploadResult.filename}
-              </strong>
-            </div>
-            <button
-              type="button"
-              onClick={handleDismissResult}
-              aria-label="Dismiss summary"
-              style={{
-                background: 'none',
-                border: 'none',
-                color: 'var(--text-secondary)',
-                cursor: 'pointer',
-                padding: '0 2px',
-              }}
-            >
-              <X size={14} />
-            </button>
-          </div>
-
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
-              gap: '0.5rem',
-              marginTop: '0.5rem',
-            }}
-          >
-            <div style={{ background: 'rgba(0,0,0,0.2)', padding: '0.4rem', borderRadius: '4px' }}>
-              <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>Target Vehicle</div>
-              <div style={{ fontWeight: 600, color: '#38bdf8' }}>{uploadResult.vehicle_id}</div>
-            </div>
-            <div style={{ background: 'rgba(0,0,0,0.2)', padding: '0.4rem', borderRadius: '4px' }}>
-              <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>Total Rows</div>
-              <div style={{ fontWeight: 600 }}>{uploadResult.total_rows}</div>
-            </div>
-            <div style={{ background: 'rgba(0,0,0,0.2)', padding: '0.4rem', borderRadius: '4px' }}>
-              <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>Inserted Records</div>
-              <div style={{ fontWeight: 600, color: 'var(--accent-green)' }}>
-                {uploadResult.inserted_count}
-              </div>
-            </div>
-            <div style={{ background: 'rgba(0,0,0,0.2)', padding: '0.4rem', borderRadius: '4px' }}>
-              <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>Duplicates Skipped</div>
-              <div style={{ fontWeight: 600, color: 'var(--accent-yellow)' }}>
-                {uploadResult.duplicate_count}
-              </div>
-            </div>
-            <div style={{ background: 'rgba(0,0,0,0.2)', padding: '0.4rem', borderRadius: '4px' }}>
-              <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>Invalid Rows</div>
-              <div
-                style={{
-                  fontWeight: 600,
-                  color: uploadResult.invalid_rows > 0 ? 'var(--accent-rose)' : 'var(--text-secondary)',
-                }}
-              >
-                {uploadResult.invalid_rows}
-              </div>
-            </div>
-          </div>
-
-          {/* Limited row error diagnostics if present */}
-          {uploadResult.errors && uploadResult.errors.length > 0 && (
-            <div
-              style={{
-                marginTop: '0.5rem',
-                paddingTop: '0.5rem',
-                borderTop: '1px solid rgba(255, 255, 255, 0.08)',
-              }}
-            >
-              <div style={{ fontSize: '0.7rem', color: 'var(--accent-yellow)', marginBottom: '0.2rem' }}>
-                Sample Ingestion Diagnostics (Showing up to 3):
-              </div>
-              <ul style={{ margin: 0, paddingLeft: '1.1rem', fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
-                {uploadResult.errors.slice(0, 3).map((err, idx) => (
-                  <li key={idx}>
-                    Row {err.row}: {err.error}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+          <AlertTriangle size={18} color="#be123c" />
+          <div style={{ fontSize: '0.825rem' }}>{uploadError}</div>
         </div>
       )}
     </div>

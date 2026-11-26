@@ -1,0 +1,4 @@
+paulstoffregen/OneWire @ ^2.3.8
+knolleary/PubSubClient @ ^2.8
+milesburton/DallasTemperature
+bblanchon/ArduinoJson @ ^7.0.4

@@ -1,5 +1,5 @@
 import React from 'react'
-import { Activity, Database, Server, Zap, BatteryCharging, RefreshCw } from 'lucide-react'
+import { Database, Server, Zap, BatteryCharging, RefreshCw, Radio } from 'lucide-react'
 import { HealthStatus, VehicleProfile } from '../types/telemetry'
 
 interface HeaderProps {
@@ -31,10 +31,15 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header className="dashboard-header" role="banner">
       <div className="brand-section">
-        <Zap className="text-accent-blue" size={28} color="#38bdf8" />
+        <div className="brand-logo-badge">
+          <Zap size={24} color="#0284c7" />
+        </div>
         <div>
-          <h1 className="brand-title">Smart EV Battery Intelligence</h1>
-          <p className="brand-subtitle">IoT Battery Telemetry & Predictive Analytics Platform</p>
+          <div className="brand-title">
+            Smart EV Battery Intelligence
+            <span className="brand-title-tag">Live 48V / 400V</span>
+          </div>
+          <p className="brand-subtitle">IoT Telemetry Acquisition, Thermal Guard & Predictive Range</p>
         </div>
       </div>
 
@@ -70,25 +75,26 @@ export const Header: React.FC<HeaderProps> = ({
           <div
             className="status-pill"
             style={{
-              backgroundColor: 'rgba(56, 189, 248, 0.1)',
-              borderColor: 'rgba(56, 189, 248, 0.3)',
-              color: 'var(--text-primary)',
+              backgroundColor: '#e0f2fe',
+              borderColor: '#bae6fd',
+              color: '#0369a1',
             }}
             title={`Profile: ${selectedProfile.battery_pack_name || 'Standard Pack'} | Nominal: ${selectedProfile.nominal_voltage_v ? selectedProfile.nominal_voltage_v + 'V' : 'Unspecified'}`}
           >
-            <BatteryCharging size={12} color="#38bdf8" />
-            <span style={{ fontSize: '0.75rem', fontWeight: 500 }}>
+            <BatteryCharging size={13} color="#0284c7" />
+            <span style={{ fontSize: '0.775rem', fontWeight: 600 }}>
               {selectedProfile.battery_pack_name || selectedProfile.display_name}
             </span>
             <span
               style={{
                 fontSize: '0.65rem',
-                padding: '1px 5px',
+                padding: '2px 6px',
                 borderRadius: '4px',
-                backgroundColor: 'rgba(255, 255, 255, 0.1)',
+                backgroundColor: '#ffffff',
                 textTransform: 'uppercase',
                 letterSpacing: '0.04em',
-                color: 'var(--text-secondary)',
+                color: '#0284c7',
+                border: '1px solid #bae6fd',
               }}
             >
               {selectedProfile.data_source_type}
@@ -98,52 +104,56 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* API Liveness Status */}
         <div
-          className={`status-pill ${
-            health ? (isApiHealthy ? 'status-healthy' : 'status-degraded') : 'status-offline'
-          }`}
-          title={health ? `API ${health.status} (${health.version})` : 'API Server Offline'}
+          className="status-pill"
+          title={`Backend API Status: ${health?.status || 'connecting'}`}
         >
-          <Server size={12} />
-          <span className="status-dot"></span>
-          <span>API: {health?.status || 'Offline'}</span>
+          <Server size={13} color={isApiHealthy ? '#059669' : '#e11d48'} />
+          <span className={`status-dot ${isApiHealthy ? 'dot-green' : 'dot-rose'}`} />
+          <span>API: {health?.status || 'unknown'}</span>
         </div>
 
         {/* Database Status */}
         <div
-          className={`status-pill ${
-            isDbConnected ? 'status-healthy' : 'status-degraded'
-          }`}
-          title={
-            health?.database
-              ? `DB: ${health.database.status} (${health.database.database_type || 'unknown'})`
-              : 'DB Disconnected'
-          }
+          className="status-pill"
+          title={`Database persistence status: ${health?.database?.status || 'disconnected'}`}
         >
-          <Database size={12} />
-          <span className="status-dot"></span>
-          <span>DB: {health?.database?.status || 'Disconnected'}</span>
+          <Database size={13} color={isDbConnected ? '#059669' : '#e11d48'} />
+          <span className={`status-dot ${isDbConnected ? 'dot-green' : 'dot-rose'}`} />
+          <span>DB: {health?.database?.status || 'disconnected'}</span>
         </div>
 
-        {/* Live Polling Toggle */}
+        {/* MQTT Broker Status (if reported in health payload) */}
+        {health?.mqtt && (
+          <div
+            className="status-pill"
+            title={`MQTT broker: ${health.mqtt.connected ? 'Connected' : 'Disconnected'} (${health.mqtt.messages_ingested || 0} msgs ingested)`}
+          >
+            <Radio size={13} color={health.mqtt.connected ? '#059669' : '#d97706'} />
+            <span className={`status-dot ${health.mqtt.connected ? 'dot-green' : 'dot-yellow'}`} />
+            <span>MQTT: {health.mqtt.connected ? 'active' : 'idle'}</span>
+          </div>
+        )}
+
+        {/* Polling Toggle */}
         <button
           type="button"
-          className={`btn ${isPolling ? 'btn-active' : 'btn-outline'}`}
+          className={`btn ${isPolling ? 'btn-primary' : 'btn-secondary'}`}
           onClick={onTogglePolling}
-          title={isPolling ? 'Disable auto-refresh' : 'Enable live polling every 3s'}
+          aria-label={isPolling ? 'Pause Polling' : 'Resume Polling'}
         >
-          <Activity size={14} />
+          <span className={`status-dot ${isPolling ? 'dot-green pulse-dot' : 'dot-rose'}`} />
           <span>{isPolling ? 'Live Polling' : 'Paused'}</span>
         </button>
 
-        {/* Manual Refresh Button */}
+        {/* Manual Refresh */}
         <button
           type="button"
-          className="btn btn-outline"
+          className="btn btn-secondary"
           onClick={onManualRefresh}
           disabled={isLoading}
-          title="Refresh current vehicle telemetry"
+          aria-label="Refresh Data"
         >
-          <RefreshCw size={14} className={isLoading ? 'animate-spin' : ''} />
+          <RefreshCw size={14} className={isLoading ? 'spin-icon' : ''} />
           <span>Refresh</span>
         </button>
       </div>

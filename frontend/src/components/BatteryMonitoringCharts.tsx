@@ -58,22 +58,22 @@ export const BatteryMonitoringCharts: React.FC<BatteryMonitoringChartsProps> = (
 
   return (
     <div className="card" style={{ minHeight: '380px' }}>
-      <div className="card-header" style={{ marginBottom: '1rem', flexWrap: 'wrap', gap: '0.75rem' }}>
+      <div className="card-header" style={{ marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.75rem' }}>
         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-          <span style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--text-primary)' }}>
+          <span style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--text-primary)' }}>
             Battery Pack Time-Series Telemetry
           </span>
-          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+          <span className="badge" style={{ background: '#f1f5f9', color: 'var(--text-muted)', fontSize: '0.75rem' }}>
             ({history.length} samples)
           </span>
         </div>
 
         {/* View toggle tabs */}
-        <div style={{ display: 'flex', gap: '0.25rem', backgroundColor: 'var(--bg-subtle)', borderRadius: '6px', padding: '2px' }}>
+        <div style={{ display: 'flex', gap: '0.35rem', backgroundColor: '#f1f5f9', borderRadius: '8px', padding: '3px', border: '1px solid var(--border-color)' }}>
           <button
             type="button"
             className={`btn ${view === 'thermal_soc' ? 'btn-active' : 'btn-outline'}`}
-            style={{ padding: '0.3rem 0.65rem', fontSize: '0.75rem' }}
+            style={{ padding: '0.35rem 0.75rem', fontSize: '0.775rem' }}
             onClick={() => setView('thermal_soc')}
           >
             Thermal & SOC
@@ -81,7 +81,7 @@ export const BatteryMonitoringCharts: React.FC<BatteryMonitoringChartsProps> = (
           <button
             type="button"
             className={`btn ${view === 'electrical' ? 'btn-active' : 'btn-outline'}`}
-            style={{ padding: '0.3rem 0.65rem', fontSize: '0.75rem' }}
+            style={{ padding: '0.35rem 0.75rem', fontSize: '0.775rem' }}
             onClick={() => setView('electrical')}
           >
             Voltage & Current
@@ -89,7 +89,7 @@ export const BatteryMonitoringCharts: React.FC<BatteryMonitoringChartsProps> = (
           <button
             type="button"
             className={`btn ${view === 'power' ? 'btn-active' : 'btn-outline'}`}
-            style={{ padding: '0.3rem 0.65rem', fontSize: '0.75rem' }}
+            style={{ padding: '0.35rem 0.75rem', fontSize: '0.775rem' }}
             onClick={() => setView('power')}
           >
             Instantaneous Power
@@ -100,110 +100,105 @@ export const BatteryMonitoringCharts: React.FC<BatteryMonitoringChartsProps> = (
       <div style={{ width: '100%', height: '300px' }}>
         <ResponsiveContainer width="100%" height="100%">
           {view === 'thermal_soc' ? (
-            <LineChart data={chartData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#243250" />
+            <LineChart data={chartData} margin={{ top: 10, right: 20, left: -10, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
               <XAxis dataKey="time" stroke="#64748b" tick={{ fontSize: 11 }} />
-              <YAxis
-                yAxisId="left"
-                stroke="#38bdf8"
-                tick={{ fontSize: 11 }}
-                domain={['auto', 'auto']}
-                unit="°C"
-              />
-              <YAxis
-                yAxisId="right"
-                orientation="right"
-                stroke="#10b981"
-                tick={{ fontSize: 11 }}
-                domain={[0, 100]}
-                unit="%"
-              />
+              <YAxis yAxisId="left" stroke="#0284c7" tick={{ fontSize: 11 }} domain={['auto', 'auto']} unit="°C" />
+              <YAxis yAxisId="right" orientation="right" stroke="#059669" tick={{ fontSize: 11 }} domain={[0, 100]} unit="%" />
               <Tooltip
-                contentStyle={{ backgroundColor: '#1e293b', borderColor: '#334155', color: '#f8fafc', fontSize: '12px' }}
+                contentStyle={{
+                  backgroundColor: '#ffffff',
+                  borderColor: '#e2e8f0',
+                  color: '#0f172a',
+                  borderRadius: '10px',
+                  boxShadow: '0 4px 12px rgba(15, 23, 42, 0.08)',
+                  fontSize: '0.8rem',
+                }}
               />
-              <Legend wrapperStyle={{ fontSize: '12px' }} />
+              <Legend verticalAlign="top" height={36} wrapperStyle={{ fontSize: '0.8rem', color: '#475569' }} />
               <Line
                 yAxisId="left"
                 type="monotone"
                 dataKey="temperature"
-                name="Temperature (°C)"
-                stroke="#38bdf8"
+                name="Battery Temp (°C)"
+                stroke="#0284c7"
+                strokeWidth={2.5}
                 dot={false}
-                strokeWidth={2}
+                activeDot={{ r: 5, strokeWidth: 2, stroke: '#ffffff' }}
               />
               <Line
                 yAxisId="right"
                 type="monotone"
                 dataKey="soc"
-                name="State of Charge (%)"
-                stroke="#10b981"
+                name="SOC (%)"
+                stroke="#059669"
+                strokeWidth={2.5}
                 dot={false}
-                strokeWidth={2}
+                activeDot={{ r: 5, strokeWidth: 2, stroke: '#ffffff' }}
               />
             </LineChart>
           ) : view === 'electrical' ? (
-            <LineChart data={chartData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#243250" />
+            <LineChart data={chartData} margin={{ top: 10, right: 20, left: -10, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
               <XAxis dataKey="time" stroke="#64748b" tick={{ fontSize: 11 }} />
-              <YAxis
-                yAxisId="left"
-                stroke="#f59e0b"
-                tick={{ fontSize: 11 }}
-                domain={['auto', 'auto']}
-                unit="V"
-              />
-              <YAxis
-                yAxisId="right"
-                orientation="right"
-                stroke="#a855f7"
-                tick={{ fontSize: 11 }}
-                domain={['auto', 'auto']}
-                unit="A"
-              />
+              <YAxis yAxisId="left" stroke="#7c3aed" tick={{ fontSize: 11 }} domain={['auto', 'auto']} unit="V" />
+              <YAxis yAxisId="right" orientation="right" stroke="#d97706" tick={{ fontSize: 11 }} domain={['auto', 'auto']} unit="A" />
               <Tooltip
-                contentStyle={{ backgroundColor: '#1e293b', borderColor: '#334155', color: '#f8fafc', fontSize: '12px' }}
+                contentStyle={{
+                  backgroundColor: '#ffffff',
+                  borderColor: '#e2e8f0',
+                  color: '#0f172a',
+                  borderRadius: '10px',
+                  boxShadow: '0 4px 12px rgba(15, 23, 42, 0.08)',
+                  fontSize: '0.8rem',
+                }}
               />
-              <Legend wrapperStyle={{ fontSize: '12px' }} />
+              <Legend verticalAlign="top" height={36} wrapperStyle={{ fontSize: '0.8rem', color: '#475569' }} />
               <Line
                 yAxisId="left"
                 type="monotone"
                 dataKey="voltage"
-                name="Voltage (V)"
-                stroke="#f59e0b"
+                name="Terminal Voltage (V)"
+                stroke="#7c3aed"
+                strokeWidth={2.5}
                 dot={false}
-                strokeWidth={2}
+                activeDot={{ r: 5, strokeWidth: 2, stroke: '#ffffff' }}
               />
               <Line
                 yAxisId="right"
                 type="monotone"
                 dataKey="current"
-                name="Current (A)"
-                stroke="#a855f7"
+                name="Pack Current (A)"
+                stroke="#d97706"
+                strokeWidth={2.5}
                 dot={false}
-                strokeWidth={2}
+                activeDot={{ r: 5, strokeWidth: 2, stroke: '#ffffff' }}
               />
             </LineChart>
           ) : (
-            <LineChart data={chartData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#243250" />
+            <LineChart data={chartData} margin={{ top: 10, right: 20, left: -10, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
               <XAxis dataKey="time" stroke="#64748b" tick={{ fontSize: 11 }} />
-              <YAxis
-                stroke="#06b6d4"
-                tick={{ fontSize: 11 }}
-                domain={['auto', 'auto']}
-                unit="kW"
-              />
+              <YAxis stroke="#0284c7" tick={{ fontSize: 11 }} domain={['auto', 'auto']} unit="kW" />
               <Tooltip
-                contentStyle={{ backgroundColor: '#1e293b', borderColor: '#334155', color: '#f8fafc', fontSize: '12px' }}
+                contentStyle={{
+                  backgroundColor: '#ffffff',
+                  borderColor: '#e2e8f0',
+                  color: '#0f172a',
+                  borderRadius: '10px',
+                  boxShadow: '0 4px 12px rgba(15, 23, 42, 0.08)',
+                  fontSize: '0.8rem',
+                }}
               />
-              <Legend wrapperStyle={{ fontSize: '12px' }} />
+              <Legend verticalAlign="top" height={36} wrapperStyle={{ fontSize: '0.8rem', color: '#475569' }} />
               <Line
                 type="monotone"
                 dataKey="power"
                 name="Instantaneous Power (kW)"
-                stroke="#06b6d4"
+                stroke="#0284c7"
+                strokeWidth={2.5}
                 dot={false}
-                strokeWidth={2}
+                activeDot={{ r: 5, strokeWidth: 2, stroke: '#ffffff' }}
               />
             </LineChart>
           )}

@@ -1,5 +1,5 @@
 import React from 'react'
-import { BatteryWarning, Navigation, AlertCircle } from 'lucide-react'
+import { Navigation, AlertCircle } from 'lucide-react'
 import { EnergySummary, RangeEstimation } from '../types/telemetry'
 
 interface EnergyRangeCardProps {
@@ -15,18 +15,23 @@ export const EnergyRangeCard: React.FC<EnergyRangeCardProps> = ({
 }) => {
   if (isLoading && !energy && !range) {
     return (
-      <div className="card empty-state">
+      <div className="card empty-state" style={{ minHeight: '320px' }}>
         <p className="empty-state-title">Loading Energy & Range Analysis...</p>
       </div>
     )
   }
 
+  const rangeAny = range as (RangeEstimation & { fallback_reason?: string; consumption_wh_per_km?: number }) | null
+  const energyAny = energy as (EnergySummary & { total_energy_discharged_kwh?: number; total_energy_charged_kwh?: number }) | null
+
   return (
     <div className="card" aria-label="Energy and Remaining Range Module">
       <div className="card-header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <Navigation size={18} color="#10b981" />
-          <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+          <div style={{ padding: '4px', borderRadius: '8px', background: 'rgba(5, 150, 105, 0.1)' }}>
+            <Navigation size={18} color="#059669" />
+          </div>
+          <span style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--text-primary)' }}>
             Energy & Remaining Range Analysis
           </span>
         </div>
@@ -35,25 +40,28 @@ export const EnergyRangeCard: React.FC<EnergyRangeCardProps> = ({
       {/* Remaining Range Block */}
       <div
         style={{
-          padding: '1rem',
-          backgroundColor: 'var(--bg-subtle)',
-          borderRadius: '8px',
+          padding: '1.1rem 1.25rem',
+          backgroundColor: '#f8fafc',
+          border: '1px solid var(--border-color)',
+          borderRadius: '12px',
           display: 'flex',
           flexDirection: 'column',
-          gap: '0.5rem',
+          gap: '0.6rem',
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)' }}>Estimated Remaining Range</span>
+          <span style={{ fontSize: '0.825rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+            Estimated Remaining Range
+          </span>
           {range?.is_available ? (
             <span
-              className="status-pill status-healthy"
-              style={{ fontSize: '0.7rem', textTransform: 'capitalize' }}
+              className="badge badge-green"
+              style={{ fontSize: '0.725rem', textTransform: 'capitalize' }}
             >
               {range.consumption_source.replace('_', ' ')}
             </span>
           ) : (
-            <span className="status-pill status-degraded" style={{ fontSize: '0.7rem' }}>
+            <span className="badge badge-yellow" style={{ fontSize: '0.725rem' }}>
               Unavailable
             </span>
           )}
@@ -61,82 +69,85 @@ export const EnergyRangeCard: React.FC<EnergyRangeCardProps> = ({
 
         {range?.is_available && range.estimated_range_km != null ? (
           <div>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.4rem' }}>
-              <span style={{ fontSize: '2.25rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: 'var(--accent-green)' }}>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.4rem', flexWrap: 'wrap' }}>
+              <span style={{ fontSize: '2.5rem', fontWeight: 800, fontFamily: 'var(--font-mono)', color: '#059669', letterSpacing: '-0.03em' }}>
                 {range.estimated_range_km.toFixed(1)}
               </span>
-              <span style={{ fontSize: '1rem', color: 'var(--text-secondary)' }}>km</span>
+              <span style={{ fontSize: '1.05rem', fontWeight: 600, color: 'var(--text-secondary)' }}>km</span>
               {range.min_range_km != null && range.max_range_km != null && (
-                <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginLeft: '0.5rem' }}>
-                  ({range.min_range_km.toFixed(0)} – {range.max_range_km.toFixed(0)} km band)
+                <span style={{ fontSize: '0.825rem', color: 'var(--text-muted)', marginLeft: '0.5rem', background: '#ffffff', padding: '2px 8px', borderRadius: '6px', border: '1px solid var(--border-color)' }}>
+                  ({Math.round(range.min_range_km)} – {Math.round(range.max_range_km)} km band)
                 </span>
               )}
             </div>
-
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', display: 'flex', gap: '1rem', marginTop: '0.25rem' }}>
-              <span>Usable Energy: <strong>{range.usable_energy_kwh?.toFixed(1)} kWh</strong></span>
-              <span>Rate: <strong>{range.consumption_kwh_per_km?.toFixed(3)} kWh/km</strong></span>
-            </div>
-
-            <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.4rem' }}>
-              {range.explanation}
-            </p>
           </div>
         ) : (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-muted)', fontSize: '0.8125rem' }}>
-            <BatteryWarning size={18} color="var(--accent-yellow)" />
-            <span>{range?.explanation || 'Insufficient telemetry to calculate driving range.'}</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#b45309', padding: '0.5rem 0' }}>
+            <AlertCircle size={16} />
+            <span style={{ fontSize: '0.825rem' }}>
+              {range?.explanation || rangeAny?.fallback_reason || 'Requires at least 2 moving telemetry points with distance and energy drain.'}
+            </span>
           </div>
         )}
       </div>
 
-      {/* Energy Integration Summary Block */}
-      {energy ? (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.75rem', marginTop: '0.5rem' }}>
-          {/* Discharge Energy */}
-          <div style={{ padding: '0.75rem', backgroundColor: 'var(--bg-subtle)', borderRadius: '6px' }}>
-            <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>Discharge Drawn</span>
-            <p style={{ fontSize: '1.25rem', fontWeight: 700, fontFamily: 'var(--font-mono)', color: 'var(--accent-blue)' }}>
-              {energy.discharge_kwh.toFixed(3)} <span style={{ fontSize: '0.75rem' }}>kWh</span>
-            </p>
-            <span style={{ fontSize: '0.6875rem', color: 'var(--text-muted)' }}>
-              Avg: {energy.avg_discharge_power_kw.toFixed(1)} kW
-            </span>
-          </div>
-
-          {/* Regenerated Energy */}
-          <div style={{ padding: '0.75rem', backgroundColor: 'var(--bg-subtle)', borderRadius: '6px' }}>
-            <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>Regen / Charged</span>
-            <p style={{ fontSize: '1.25rem', fontWeight: 700, fontFamily: 'var(--font-mono)', color: 'var(--accent-green)' }}>
-              {energy.charge_kwh.toFixed(3)} <span style={{ fontSize: '0.75rem' }}>kWh</span>
-            </p>
-            <span style={{ fontSize: '0.6875rem', color: 'var(--text-muted)' }}>
-              Peak: {energy.peak_charge_power_kw.toFixed(1)} kW
-            </span>
-          </div>
-
-          {/* Net Energy Change */}
-          <div style={{ padding: '0.75rem', backgroundColor: 'var(--bg-subtle)', borderRadius: '6px' }}>
-            <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>Net Energy Net</span>
-            <p style={{ fontSize: '1.25rem', fontWeight: 700, fontFamily: 'var(--font-mono)' }}>
-              {energy.net_energy_kwh.toFixed(3)} <span style={{ fontSize: '0.75rem' }}>kWh</span>
-            </p>
-            <span style={{ fontSize: '0.6875rem', color: 'var(--text-muted)' }}>
-              {energy.integrated_intervals} intervals
-            </span>
-          </div>
+      {/* Energy Metrics Grid */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem', marginTop: '1rem' }}>
+        {/* Usable Remaining Energy */}
+        <div style={{ padding: '0.85rem 1rem', backgroundColor: '#f8fafc', border: '1px solid var(--border-color)', borderRadius: '10px' }}>
+          <p style={{ fontSize: '0.775rem', fontWeight: 600, color: 'var(--text-secondary)' }}>Usable Energy</p>
+          <p style={{ fontSize: '1.35rem', fontWeight: 750, color: 'var(--text-primary)', fontFamily: 'var(--font-mono)', marginTop: '0.2rem' }}>
+            {range?.usable_energy_kwh != null
+              ? `${range.usable_energy_kwh.toFixed(1)} kWh`
+              : '--'}
+          </p>
         </div>
-      ) : (
-        <div style={{ padding: '0.75rem', color: 'var(--text-muted)', fontSize: '0.75rem', textAlign: 'center' }}>
-          No numerical energy data available for this observation window.
-        </div>
-      )}
 
-      {/* Limitations note */}
-      {range?.limitations && range.limitations.length > 0 && (
-        <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', borderTop: '1px solid var(--border-color)', paddingTop: '0.5rem' }}>
-          <AlertCircle size={11} style={{ display: 'inline', marginRight: '4px' }} />
-          <span>{range.limitations[0]}</span>
+        {/* Dynamic Consumption Rate */}
+        <div style={{ padding: '0.85rem 1rem', backgroundColor: '#f8fafc', border: '1px solid var(--border-color)', borderRadius: '10px' }}>
+          <p style={{ fontSize: '0.775rem', fontWeight: 600, color: 'var(--text-secondary)' }}>Avg Consumption Rate</p>
+          <p style={{ fontSize: '1.35rem', fontWeight: 750, color: 'var(--text-primary)', fontFamily: 'var(--font-mono)', marginTop: '0.2rem' }}>
+            {range?.consumption_kwh_per_km != null
+              ? `${range.consumption_kwh_per_km.toFixed(3)} kWh/km`
+              : rangeAny?.consumption_wh_per_km != null
+              ? `${(rangeAny.consumption_wh_per_km / 1000).toFixed(3)} kWh/km`
+              : '--'}
+          </p>
+        </div>
+      </div>
+
+      {/* Accumulated Session Energy Details */}
+      {energy && (
+        <div
+          style={{
+            marginTop: '1rem',
+            paddingTop: '0.85rem',
+            borderTop: '1px solid var(--border-color)',
+            display: 'grid',
+            gridTemplateColumns: 'repeat(3, 1fr)',
+            gap: '0.5rem',
+            fontSize: '0.8rem',
+            color: 'var(--text-secondary)',
+          }}
+        >
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <span style={{ fontSize: '0.725rem', color: 'var(--text-muted)' }}>Drawn (Discharge)</span>
+            <strong style={{ color: '#0284c7', fontFamily: 'var(--font-mono)', fontSize: '0.95rem' }}>
+              {(energy.discharge_kwh ?? energyAny?.total_energy_discharged_kwh ?? 0).toFixed(3)}
+            </strong>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <span style={{ fontSize: '0.725rem', color: 'var(--text-muted)' }}>Regen Charged</span>
+            <strong style={{ color: '#059669', fontFamily: 'var(--font-mono)', fontSize: '0.95rem' }}>
+              {(energy.charge_kwh ?? energyAny?.total_energy_charged_kwh ?? 0).toFixed(3)}
+            </strong>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <span style={{ fontSize: '0.725rem', color: 'var(--text-muted)' }}>Net Energy</span>
+            <strong style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-mono)', fontSize: '0.95rem' }}>
+              {(energy.net_energy_kwh ?? 0).toFixed(3)}
+            </strong>
+          </div>
         </div>
       )}
     </div>

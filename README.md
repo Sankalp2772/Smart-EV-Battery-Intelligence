@@ -4,6 +4,24 @@ Smart EV Battery Intelligence is an IoT-enabled electric vehicle (EV) battery mo
 
 ---
 
+## One-Click Quickstart (Windows)
+
+To start the complete Smart EV Battery Intelligence platform (Database, Backend API, Frontend Dashboard, and automatic browser launch):
+
+Double-click `start_smart_ev.bat` in the project root, or execute:
+
+```cmd
+start_smart_ev.bat
+```
+
+To cleanly terminate all running services and containers:
+
+```cmd
+stop_smart_ev.bat
+```
+
+---
+
 ## Architecture Overview
 
 The system is organized as a modular monorepo comprising five core subsystems:
