@@ -41,6 +41,10 @@ export interface MQTTHealth {
   messages_received: number
   messages_ingested: number
   messages_failed: number
+  reconnect_count?: number
+  queue_size?: number
+  queue_dropped?: number
+  last_message_at?: string | null
 }
 
 export interface HealthStatus {
@@ -188,3 +192,42 @@ export interface SimulatorBurstResponse {
   invalid_count?: number
   errors: { [key: string]: unknown }[]
 }
+
+export interface InternalResistanceEvent {
+  timestamp: string
+  delta_i_a: number
+  delta_v_v: number
+  resistance_mohm: number
+  soc_pct?: number | null
+  temp_c?: number | null
+}
+
+export interface DegradationTrendPoint {
+  timestamp: string
+  equivalent_full_cycles?: number | null
+  capacity_retention_pct?: number | null
+  internal_resistance_mohm?: number | null
+  soh_pct?: number | null
+}
+
+export interface BatterySoHResponse {
+  vehicle_id: string
+  timestamp: string
+  soh_percentage?: number | null
+  capacity_retention_pct?: number | null
+  estimated_capacity_ah?: number | null
+  rated_capacity_ah?: number | null
+  charge_throughput_ah: number
+  discharge_throughput_ah: number
+  equivalent_full_cycles?: number | null
+  estimated_internal_resistance_mohm?: number | null
+  resistance_transitions_analyzed: number
+  health_classification: 'EXCELLENT' | 'GOOD' | 'DEGRADED' | 'REPLACE' | 'UNAVAILABLE'
+  estimated_rul_cycles?: number | null
+  rul_confidence?: 'HIGH' | 'MODERATE' | 'LOW' | 'UNAVAILABLE' | null
+  data_quality_status: 'VALIDATED' | 'INSUFFICIENT_DATA' | 'NO_REFERENCE_CAPACITY'
+  explanation?: string | null
+  recent_resistance_events: InternalResistanceEvent[]
+  degradation_history: DegradationTrendPoint[]
+}
+

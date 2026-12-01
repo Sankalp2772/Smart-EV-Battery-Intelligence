@@ -77,23 +77,22 @@ export const CsvUploadCard: React.FC<CsvUploadCardProps> = ({
     <div
       className="card"
       style={{
-        marginBottom: '1.25rem',
-        padding: '1.25rem 1.5rem',
-        borderLeft: '4px solid #059669',
+        padding: '1.5rem',
+        borderLeft: '4px solid #34D399',
       }}
       aria-label="CSV Telemetry Upload Panel"
     >
-      <div className="card-header" style={{ marginBottom: '0.85rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-          <div style={{ padding: '4px', borderRadius: '8px', background: 'rgba(5, 150, 105, 0.1)' }}>
-            <Upload size={18} color="#059669" />
+      <div className="card-header" style={{ marginBottom: '1rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          <div style={{ padding: '7px', borderRadius: '10px', backgroundColor: 'var(--surface-deep)', border: '1px solid var(--line)' }}>
+            <Upload size={18} color="#34D399" />
           </div>
           <div>
-            <span style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--text-primary)' }}>
+            <span style={{ fontWeight: 800, fontSize: '1rem', color: 'var(--ink)' }}>
               Data Source: Ingest Battery Telemetry CSV
             </span>
-            <p style={{ fontSize: '0.775rem', color: 'var(--text-secondary)', fontWeight: 400, marginTop: '2px' }}>
-              Upload real-world drive cycle logs or BMS exports with automatic column mapping & schema validation
+            <p style={{ fontSize: '0.875rem', color: 'var(--muted)', fontWeight: 400, textTransform: 'none', letterSpacing: 0, marginTop: '3px' }}>
+              Upload real-world drive cycle logs or BMS exports with automatic column mapping &amp; schema validation
             </p>
           </div>
         </div>
@@ -109,8 +108,8 @@ export const CsvUploadCard: React.FC<CsvUploadCardProps> = ({
           }}
         >
           {/* File Picker input */}
-          <div style={{ flex: '1 1 280px', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-            <label htmlFor="csv-file-input" style={{ fontSize: '0.775rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+          <div style={{ flex: '1 1 280px', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+            <label htmlFor="csv-file-input" style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--muted)' }}>
               Telemetry File (.csv, .txt)
             </label>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -129,16 +128,16 @@ export const CsvUploadCard: React.FC<CsvUploadCardProps> = ({
                 className="btn btn-secondary"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isUploading}
-                style={{ width: '100%', justifyContent: 'flex-start' }}
+                style={{ width: '100%', justifyContent: 'flex-start', textTransform: 'none', fontWeight: 600 }}
               >
-                <FileText size={16} color="var(--text-muted)" />
+                <FileText size={16} color="#38BDF8" />
                 <span
                   style={{
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
                     whiteSpace: 'nowrap',
                     maxWidth: '240px',
-                    color: selectedFile ? 'var(--text-primary)' : 'var(--text-muted)',
+                    color: selectedFile ? 'var(--ink)' : 'var(--muted)',
                   }}
                 >
                   {selectedFile ? `Ready: ${selectedFile.name}` : 'Choose CSV file...'}
@@ -151,7 +150,7 @@ export const CsvUploadCard: React.FC<CsvUploadCardProps> = ({
                   className="btn btn-secondary"
                   onClick={handleRemoveFile}
                   title="Remove selected file"
-                  style={{ padding: '0.55rem' }}
+                  style={{ padding: '0.65rem' }}
                 >
                   <X size={16} />
                 </button>
@@ -160,20 +159,20 @@ export const CsvUploadCard: React.FC<CsvUploadCardProps> = ({
           </div>
 
           {/* Vehicle Assignment Option */}
-          <div style={{ flex: '1 1 240px', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+          <div style={{ flex: '1 1 240px', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <label htmlFor="csv-vehicle-target" style={{ fontSize: '0.775rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+              <label htmlFor="csv-vehicle-target" style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--muted)' }}>
                 Target Vehicle Assignment
               </label>
               <button
                 type="button"
                 style={{
-                  fontSize: '0.725rem',
-                  color: '#0284c7',
+                  fontSize: '0.875rem',
+                  color: '#38BDF8',
                   background: 'none',
                   border: 'none',
                   cursor: 'pointer',
-                  fontWeight: 600,
+                  fontWeight: 700,
                 }}
                 onClick={() => setUseCustomVehicleId(!useCustomVehicleId)}
               >
@@ -219,7 +218,7 @@ export const CsvUploadCard: React.FC<CsvUploadCardProps> = ({
               data-testid="upload-submit-btn"
               className="btn btn-primary"
               disabled={!selectedFile || isUploading}
-              style={{ minWidth: '150px', height: '39px' }}
+              style={{ minWidth: '170px' }}
             >
               {isUploading ? (
                 <>
@@ -242,12 +241,14 @@ export const CsvUploadCard: React.FC<CsvUploadCardProps> = ({
         <div
           data-testid="upload-result-summary"
           className="alert-banner alert-success"
-          style={{ marginTop: '0.85rem' }}
+          style={{ marginTop: '1rem' }}
           role="status"
         >
-          <CheckCircle2 size={18} color="#15803d" />
-          <div style={{ fontSize: '0.825rem' }}>
-            <strong>Ingestion Completed for {uploadResult.filename}</strong>: Inserted <span>{uploadResult.inserted_count}</span> records (Invalid: <span>{uploadResult.invalid_rows}</span>). Target Vehicle: <strong>{uploadResult.vehicle_id}</strong>.
+          <CheckCircle2 size={18} color="#34D399" />
+          <div style={{ fontSize: '0.9375rem' }}>
+            <strong>Ingestion Completed for {uploadResult.filename}</strong>: Inserted{' '}
+            <span>{uploadResult.inserted_count}</span> records (Invalid: <span>{uploadResult.invalid_rows}</span>). Target Vehicle:{' '}
+            <strong>{uploadResult.vehicle_id}</strong>.
           </div>
         </div>
       )}
@@ -256,11 +257,11 @@ export const CsvUploadCard: React.FC<CsvUploadCardProps> = ({
       {uploadError && (
         <div
           className="alert-banner alert-danger"
-          style={{ marginTop: '0.85rem' }}
+          style={{ marginTop: '1rem' }}
           role="alert"
         >
-          <AlertTriangle size={18} color="#be123c" />
-          <div style={{ fontSize: '0.825rem' }}>{uploadError}</div>
+          <AlertTriangle size={18} color="#FB7185" />
+          <div style={{ fontSize: '0.9375rem' }}>{uploadError}</div>
         </div>
       )}
     </div>

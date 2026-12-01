@@ -101,6 +101,14 @@ export const api = {
     })
   },
 
+  /** Request battery State of Health (SoH) and degradation metrics */
+  async getBatterySoH(vehicleId: string): Promise<import('../types/telemetry').BatterySoHResponse> {
+    return request<import('../types/telemetry').BatterySoHResponse>(
+      `${RAW_BASE_URL}/analytics/soh/${encodeURIComponent(vehicleId)}`,
+    )
+  },
+
+
   /** Calculate energy summary metrics */
   async getEnergySummary(vehicleId: string, maxGapSeconds = 120.0): Promise<EnergySummary> {
     const params = new URLSearchParams({

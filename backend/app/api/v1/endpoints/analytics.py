@@ -13,7 +13,9 @@ from backend.app.schemas.analytics import (
     AnomalyScanRequest,
     AnomalyScanResponse,
 )
+from backend.app.schemas.soh import BatterySoHResponse
 from backend.app.services.analytics_service import AnalyticsService
+from backend.app.services.soh_service import SoHService
 from backend.app.api.v1.endpoints.telemetry import parse_query_datetime
 
 router = APIRouter()
@@ -144,3 +146,27 @@ def scan_anomalies(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Anomaly scanning engine error: {exc}",
         )
+
+
+@router.get(
+    "/soh/{vehicle_id}",
+    response_model=BatterySoHResponse,
+    summary="Get Battery State of Health (SoH) and Degradation Metrics",
+    description=(
+        "Analyzes battery State of Health (SoH %), capacity retention, cumulative charge/discharge throughput, "
+        "step-load internal resistance (mΩ), and remaining useful life (RUL) projections."
+    ),
+)
+def get_battery_soh(
+    vehicle_id: str,
+    db: Session = Depends(get_db),
+) -> BatterySoHResponse:
+    """Retrieve verified battery State of Health and degradation analysis."""
+    try:
+        return SoHService.analyze_vehicle_soh(db=db, vehicle_id=vehicle_id)
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"SoH analysis service error: {exc}",
+        )
+

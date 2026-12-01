@@ -24,11 +24,11 @@ export const TemperatureForecastCard: React.FC<TemperatureForecastCardProps> = (
   if (error || !forecast) {
     return (
       <div className="card empty-state" style={{ minHeight: '320px' }}>
-        <div style={{ padding: '8px', borderRadius: '50%', background: '#f1f5f9' }}>
-          <ThermometerSnowflake size={32} color="#64748b" />
+        <div style={{ padding: '10px', borderRadius: '14px', backgroundColor: 'var(--surface-deep)', border: '1px solid var(--line)' }}>
+          <ThermometerSnowflake size={32} color="#38BDF8" />
         </div>
         <p className="empty-state-title">Forecast Unavailable</p>
-        <p style={{ fontSize: '0.825rem', color: 'var(--text-muted)' }}>
+        <p style={{ fontSize: '0.9375rem', color: 'var(--muted)' }}>
           {error || 'Insufficient history to compute causal temperature lags (minimum 5 observations required).'}
         </p>
       </div>
@@ -57,55 +57,75 @@ export const TemperatureForecastCard: React.FC<TemperatureForecastCardProps> = (
     <div className="card" aria-label="Temperature Forecast Module">
       <div className="card-header">
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-          <div style={{ padding: '4px', borderRadius: '8px', background: 'rgba(2, 132, 199, 0.1)' }}>
-            <ThermometerSnowflake size={18} color="#0284c7" />
+          <div style={{ padding: '6px', borderRadius: '10px', backgroundColor: 'var(--surface-deep)', border: '1px solid var(--line)' }}>
+            <ThermometerSnowflake size={18} color="#38BDF8" />
           </div>
-          <span style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--text-primary)' }}>
+          <span style={{ fontWeight: 800, fontSize: '1rem', color: 'var(--ink)' }}>
             Predictive Temperature Forecast
           </span>
         </div>
-        <span className="badge badge-blue" style={{ fontSize: '0.725rem' }}>
+        <span className="badge badge-blue">
           Horizon: +{forecast_horizon_steps} steps
         </span>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem', margin: '0.75rem 0' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem', margin: '0.85rem 0' }}>
         {/* Current Observed */}
-        <div style={{ padding: '0.85rem 1rem', backgroundColor: '#f8fafc', border: '1px solid var(--border-color)', borderRadius: '10px' }}>
-          <p style={{ fontSize: '0.775rem', fontWeight: 600, color: 'var(--text-secondary)' }}>Current Observed Temp</p>
-          <p style={{ fontSize: '1.65rem', fontWeight: 750, color: 'var(--text-primary)', fontFamily: 'var(--font-mono)', marginTop: '0.2rem' }}>
-            {current_temperature.toFixed(2)} <span style={{ fontSize: '0.85rem', fontWeight: 500, color: 'var(--text-muted)' }}>°C</span>
+        <div style={{ padding: '0.95rem 1.05rem', backgroundColor: 'var(--surface-deep)', border: '1px solid var(--line)', borderRadius: '14px' }}>
+          <p style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--muted)', textTransform: 'uppercase' }}>
+            Current Observed Temp
+          </p>
+          <p
+            style={{
+              fontSize: '1.75rem',
+              fontWeight: 500,
+              color: 'var(--ink)',
+              fontFamily: 'var(--font-mono)',
+              fontVariantNumeric: 'tabular-nums',
+              marginTop: '0.25rem',
+            }}
+          >
+            {current_temperature.toFixed(2)}{' '}
+            <span style={{ fontSize: '0.9375rem', fontWeight: 500, color: 'var(--muted)' }}>°C</span>
           </p>
         </div>
 
         {/* Forecasted Next */}
         <div
           style={{
-            padding: '0.85rem 1rem',
-            backgroundColor: isRising ? '#fff1f2' : isFalling ? '#f0fdf4' : '#f8fafc',
-            border: `1px solid ${isRising ? '#fecdd3' : isFalling ? '#bbf7d0' : 'var(--border-color)'}`,
-            borderRadius: '10px',
+            padding: '0.95rem 1.05rem',
+            backgroundColor: isRising ? 'var(--tint-rose)' : isFalling ? 'var(--tint-green)' : 'var(--surface-deep)',
+            border: `1px solid ${isRising ? 'var(--accent-rose)' : isFalling ? 'var(--accent)' : 'var(--line)'}`,
+            borderRadius: '14px',
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <p style={{ fontSize: '0.775rem', fontWeight: 600, color: isRising ? '#be123c' : isFalling ? '#15803d' : 'var(--text-secondary)' }}>
+            <p
+              style={{
+                fontSize: '0.875rem',
+                fontWeight: 700,
+                textTransform: 'uppercase',
+                color: isRising ? '#FB7185' : isFalling ? '#34D399' : 'var(--muted)',
+              }}
+            >
               Projected (+{forecast_horizon_steps})
             </p>
-            {isRising && <TrendingUp size={16} color="#e11d48" />}
-            {isFalling && <TrendingDown size={16} color="#059669" />}
-            {!isRising && !isFalling && <Minus size={16} color="#64748b" />}
+            {isRising && <TrendingUp size={18} color="#FB7185" />}
+            {isFalling && <TrendingDown size={18} color="#34D399" />}
+            {!isRising && !isFalling && <Minus size={18} color="var(--muted)" />}
           </div>
           <p
             style={{
-              fontSize: '1.65rem',
-              fontWeight: 750,
+              fontSize: '1.75rem',
+              fontWeight: 500,
               fontFamily: 'var(--font-mono)',
-              color: isRising ? '#e11d48' : isFalling ? '#059669' : 'var(--text-primary)',
-              marginTop: '0.2rem',
+              fontVariantNumeric: 'tabular-nums',
+              color: isRising ? '#FB7185' : isFalling ? '#34D399' : 'var(--ink)',
+              marginTop: '0.25rem',
             }}
           >
             {forecast_temperature.toFixed(2)}{' '}
-            <span style={{ fontSize: '0.85rem', fontWeight: 500 }}>°C</span>
+            <span style={{ fontSize: '0.9375rem', fontWeight: 500 }}>°C</span>
           </p>
         </div>
       </div>
@@ -115,21 +135,21 @@ export const TemperatureForecastCard: React.FC<TemperatureForecastCardProps> = (
         style={{
           display: 'flex',
           alignItems: 'center',
-          gap: '0.5rem',
-          fontSize: '0.825rem',
-          padding: '0.65rem 0.85rem',
-          backgroundColor: '#f1f5f9',
-          border: '1px solid var(--border-color)',
-          borderRadius: '8px',
-          color: 'var(--text-secondary)',
+          gap: '0.55rem',
+          fontSize: '0.875rem',
+          padding: '0.75rem 0.95rem',
+          backgroundColor: 'var(--surface-deep)',
+          border: '1px solid var(--line)',
+          borderRadius: '14px',
+          color: 'var(--ink)',
         }}
       >
-        <Info size={16} color="#0284c7" />
+        <Info size={18} color="#38BDF8" style={{ flexShrink: 0 }} />
         <span>
           Expected Thermal Delta:{' '}
           <strong
             style={{
-              color: isRising ? '#e11d48' : isFalling ? '#059669' : 'var(--text-primary)',
+              color: isRising ? '#FB7185' : isFalling ? '#34D399' : 'var(--ink)',
               fontFamily: 'var(--font-mono)',
             }}
           >
@@ -143,15 +163,16 @@ export const TemperatureForecastCard: React.FC<TemperatureForecastCardProps> = (
       {evaluation_metrics && (
         <div
           style={{
-            marginTop: '0.75rem',
-            paddingTop: '0.65rem',
-            borderTop: '1px solid var(--border-color)',
+            marginTop: '0.85rem',
+            paddingTop: '0.75rem',
+            borderTop: '1px solid var(--line)',
             display: 'flex',
             justifyContent: 'space-between',
-            fontSize: '0.75rem',
-            color: 'var(--text-muted)',
+            fontFamily: 'var(--font-mono)',
+            fontSize: '0.875rem',
+            color: 'var(--muted)',
             flexWrap: 'wrap',
-            gap: '0.4rem',
+            gap: '0.5rem',
           }}
         >
           <span>Model: Ridge Regression (L2)</span>

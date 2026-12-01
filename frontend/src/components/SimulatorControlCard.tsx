@@ -54,22 +54,21 @@ export const SimulatorControlCard: React.FC<SimulatorControlCardProps> = ({
     <div
       className="card"
       style={{
-        marginBottom: '1.25rem',
-        padding: '1.25rem 1.5rem',
-        borderLeft: '4px solid #0284c7',
+        padding: '1.5rem',
+        borderLeft: '4px solid #38BDF8',
       }}
       aria-label="Simulator Control Panel"
     >
-      <div className="card-header" style={{ marginBottom: '0.85rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-          <div style={{ padding: '4px', borderRadius: '8px', background: 'rgba(2, 132, 199, 0.1)' }}>
-            <Activity size={18} color="#0284c7" />
+      <div className="card-header" style={{ marginBottom: '1rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          <div style={{ padding: '7px', borderRadius: '10px', backgroundColor: 'var(--surface-deep)', border: '1px solid var(--line)' }}>
+            <Activity size={18} color="#38BDF8" />
           </div>
           <div>
-            <span style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--text-primary)' }}>
+            <span style={{ fontWeight: 800, fontSize: '1rem', color: 'var(--ink)' }}>
               Data Source: Live Battery Telemetry Simulator
             </span>
-            <p style={{ fontSize: '0.775rem', color: 'var(--text-secondary)', fontWeight: 400, marginTop: '2px' }}>
+            <p style={{ fontSize: '0.875rem', color: 'var(--muted)', fontWeight: 400, textTransform: 'none', letterSpacing: 0, marginTop: '3px' }}>
               Emit realistic physics-based EV telemetry frames directly into the ingestion pipeline
             </p>
           </div>
@@ -86,8 +85,8 @@ export const SimulatorControlCard: React.FC<SimulatorControlCardProps> = ({
           }}
         >
           {/* Target Vehicle Select */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', minWidth: '220px', flex: '1 1 200px' }}>
-            <label htmlFor="sim-vehicle-select" style={{ fontSize: '0.775rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', minWidth: '220px', flex: '1 1 200px' }}>
+            <label htmlFor="sim-vehicle-select" style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--muted)' }}>
               Target Vehicle
             </label>
             <select
@@ -116,8 +115,8 @@ export const SimulatorControlCard: React.FC<SimulatorControlCardProps> = ({
           </div>
 
           {/* Record Count Input */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', minWidth: '120px', flex: '0 1 140px' }}>
-            <label htmlFor="sim-count-select" style={{ fontSize: '0.775rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', minWidth: '140px', flex: '0 1 160px' }}>
+            <label htmlFor="sim-count-select" style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--muted)' }}>
               Record Count
             </label>
             <select
@@ -138,8 +137,8 @@ export const SimulatorControlCard: React.FC<SimulatorControlCardProps> = ({
           </div>
 
           {/* Simulation Mode Select */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', minWidth: '130px', flex: '0 1 150px' }}>
-            <label htmlFor="sim-mode-select" style={{ fontSize: '0.775rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', minWidth: '150px', flex: '0 1 170px' }}>
+            <label htmlFor="sim-mode-select" style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--muted)' }}>
               Driving Scenario
             </label>
             <select
@@ -164,7 +163,7 @@ export const SimulatorControlCard: React.FC<SimulatorControlCardProps> = ({
               data-testid="sim-generate-btn"
               className="btn btn-primary"
               disabled={isGenerating}
-              style={{ minWidth: '160px', height: '39px' }}
+              style={{ minWidth: '180px' }}
             >
               {isGenerating ? (
                 <>
@@ -187,11 +186,11 @@ export const SimulatorControlCard: React.FC<SimulatorControlCardProps> = ({
         <div
           data-testid="sim-result-summary"
           className="alert-banner alert-success"
-          style={{ marginTop: '0.85rem' }}
+          style={{ marginTop: '1rem' }}
           role="status"
         >
-          <CheckCircle2 size={18} color="#15803d" />
-          <div style={{ fontSize: '0.825rem' }}>
+          <CheckCircle2 size={18} color="#34D399" />
+          <div style={{ fontSize: '0.9375rem' }}>
             <strong>{burstResult.generated_count} telemetry records generated successfully</strong> for{' '}
             <strong>{burstResult.vehicle_id}</strong>. Ingested: {burstResult.inserted_count}.
           </div>
@@ -202,11 +201,11 @@ export const SimulatorControlCard: React.FC<SimulatorControlCardProps> = ({
       {burstError && (
         <div
           className="alert-banner alert-danger"
-          style={{ marginTop: '0.85rem' }}
+          style={{ marginTop: '1rem' }}
           role="alert"
         >
-          <AlertTriangle size={18} color="#be123c" />
-          <div style={{ fontSize: '0.825rem' }}>{burstError}</div>
+          <AlertTriangle size={18} color="#FB7185" />
+          <div style={{ fontSize: '0.9375rem' }}>{burstError}</div>
         </div>
       )}
     </div>

@@ -1,5 +1,6 @@
-import React from 'react'
-import { Database, Server, Zap, BatteryCharging, RefreshCw, Radio } from 'lucide-react'
+import React, { useEffect, useState } from 'react'
+import { Database, Server, BatteryCharging, RefreshCw, Radio } from 'lucide-react'
+import clsx from 'clsx'
 import { HealthStatus, VehicleProfile } from '../types/telemetry'
 
 interface HeaderProps {
@@ -25,21 +26,35 @@ export const Header: React.FC<HeaderProps> = ({
   profiles = [],
   selectedProfile = null,
 }) => {
+  const [isScrolled, setIsScrolled] = useState(false)
+
+  useEffect(() => {
+    const onScroll = () => setIsScrolled(window.scrollY > 12)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
   const isApiHealthy = health?.status === 'healthy'
   const isDbConnected = health?.database?.status === 'connected'
 
   return (
-    <header className="dashboard-header" role="banner">
+    <header
+      className={clsx('dashboard-header', isScrolled && 'is-scrolled')}
+      role="banner"
+    >
       <div className="brand-section">
-        <div className="brand-logo-badge">
-          <Zap size={24} color="#0284c7" />
+        <div className="brand-logo-badge" aria-hidden="true">
+          <BatteryCharging size={24} color="#070B14" strokeWidth={2.5} />
         </div>
         <div>
           <div className="brand-title">
-            Smart EV Battery Intelligence
+            <span>Smart EV Battery Intelligence</span>
             <span className="brand-title-tag">Live 48V / 400V</span>
           </div>
-          <p className="brand-subtitle">IoT Telemetry Acquisition, Thermal Guard & Predictive Range</p>
+          <p className="brand-subtitle">
+            IoT Telemetry Acquisition, Thermal Guard &amp; Predictive Range
+          </p>
         </div>
       </div>
 
@@ -75,26 +90,26 @@ export const Header: React.FC<HeaderProps> = ({
           <div
             className="status-pill"
             style={{
-              backgroundColor: '#e0f2fe',
-              borderColor: '#bae6fd',
-              color: '#0369a1',
+              backgroundColor: 'var(--surface)',
+              borderColor: 'var(--line)',
+              color: 'var(--ink)',
             }}
             title={`Profile: ${selectedProfile.battery_pack_name || 'Standard Pack'} | Nominal: ${selectedProfile.nominal_voltage_v ? selectedProfile.nominal_voltage_v + 'V' : 'Unspecified'}`}
           >
-            <BatteryCharging size={13} color="#0284c7" />
-            <span style={{ fontSize: '0.775rem', fontWeight: 600 }}>
+            <BatteryCharging size={15} color="#38BDF8" />
+            <span style={{ fontWeight: 600 }}>
               {selectedProfile.battery_pack_name || selectedProfile.display_name}
             </span>
             <span
               style={{
-                fontSize: '0.65rem',
-                padding: '2px 6px',
-                borderRadius: '4px',
-                backgroundColor: '#ffffff',
+                fontSize: '0.875rem',
+                padding: '2px 8px',
+                borderRadius: '6px',
+                backgroundColor: 'var(--paper)',
                 textTransform: 'uppercase',
                 letterSpacing: '0.04em',
-                color: '#0284c7',
-                border: '1px solid #bae6fd',
+                color: '#38BDF8',
+                border: '1px solid var(--line)',
               }}
             >
               {selectedProfile.data_source_type}
@@ -107,7 +122,7 @@ export const Header: React.FC<HeaderProps> = ({
           className="status-pill"
           title={`Backend API Status: ${health?.status || 'connecting'}`}
         >
-          <Server size={13} color={isApiHealthy ? '#059669' : '#e11d48'} />
+          <Server size={15} color={isApiHealthy ? '#34D399' : '#FB7185'} />
           <span className={`status-dot ${isApiHealthy ? 'dot-green' : 'dot-rose'}`} />
           <span>API: {health?.status || 'unknown'}</span>
         </div>
@@ -117,7 +132,7 @@ export const Header: React.FC<HeaderProps> = ({
           className="status-pill"
           title={`Database persistence status: ${health?.database?.status || 'disconnected'}`}
         >
-          <Database size={13} color={isDbConnected ? '#059669' : '#e11d48'} />
+          <Database size={15} color={isDbConnected ? '#34D399' : '#FB7185'} />
           <span className={`status-dot ${isDbConnected ? 'dot-green' : 'dot-rose'}`} />
           <span>DB: {health?.database?.status || 'disconnected'}</span>
         </div>
@@ -128,7 +143,7 @@ export const Header: React.FC<HeaderProps> = ({
             className="status-pill"
             title={`MQTT broker: ${health.mqtt.connected ? 'Connected' : 'Disconnected'} (${health.mqtt.messages_ingested || 0} msgs ingested)`}
           >
-            <Radio size={13} color={health.mqtt.connected ? '#059669' : '#d97706'} />
+            <Radio size={15} color={health.mqtt.connected ? '#34D399' : '#FBBF24'} />
             <span className={`status-dot ${health.mqtt.connected ? 'dot-green' : 'dot-yellow'}`} />
             <span>MQTT: {health.mqtt.connected ? 'active' : 'idle'}</span>
           </div>
@@ -137,11 +152,17 @@ export const Header: React.FC<HeaderProps> = ({
         {/* Polling Toggle */}
         <button
           type="button"
-          className={`btn ${isPolling ? 'btn-primary' : 'btn-secondary'}`}
+          className={clsx('btn', isPolling ? 'btn-primary' : 'btn-secondary')}
           onClick={onTogglePolling}
           aria-label={isPolling ? 'Pause Polling' : 'Resume Polling'}
         >
-          <span className={`status-dot ${isPolling ? 'dot-green pulse-dot' : 'dot-rose'}`} />
+          <span
+            className={clsx(
+              'status-dot',
+              isPolling ? 'pulse-dot' : 'dot-rose'
+            )}
+            style={isPolling ? { backgroundColor: '#070B14' } : undefined}
+          />
           <span>{isPolling ? 'Live Polling' : 'Paused'}</span>
         </button>
 
@@ -153,7 +174,7 @@ export const Header: React.FC<HeaderProps> = ({
           disabled={isLoading}
           aria-label="Refresh Data"
         >
-          <RefreshCw size={14} className={isLoading ? 'spin-icon' : ''} />
+          <RefreshCw size={16} className={isLoading ? 'spin-icon' : ''} />
           <span>Refresh</span>
         </button>
       </div>

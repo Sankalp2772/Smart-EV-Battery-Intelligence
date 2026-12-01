@@ -189,8 +189,28 @@ class ProfileService:
                 )
             )
 
+        # 4. Physical / Bench ESP32 Hardware Node
+        if not ProfileService.get_by_vehicle_id(db, "ESP32-EV-001"):
+            db.add(
+                VehicleProfile(
+                    vehicle_id="ESP32-EV-001",
+                    display_name="ESP32 Hardware Node (48V Pack)",
+                    battery_pack_name="14S Li-Ion Hardware / Bench Pack",
+                    nominal_voltage_v=51.8,
+                    minimum_voltage_v=42.0,
+                    maximum_voltage_v=58.8,
+                    battery_capacity_kwh=2.5,
+                    usable_capacity_kwh=2.3,
+                    temperature_warning_c=50.0,
+                    temperature_critical_c=60.0,
+                    maximum_discharge_current_a=60.0,
+                    data_source_type="hardware",
+                )
+            )
+
         try:
             db.commit()
+
         except Exception as exc:
             db.rollback()
             logger.warning(f"Default profile seeding skipped or rolled back: {exc}")
