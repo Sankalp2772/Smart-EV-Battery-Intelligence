@@ -16,10 +16,27 @@ class Settings(BaseSettings):
 
     # Project metadata
     PROJECT_NAME: str = "Smart EV Battery Intelligence API"
-    VERSION: str = "0.2.0"
+    VERSION: str = "1.0.0"
     ENVIRONMENT: str = "development"
     DEBUG: bool = True
     LOG_LEVEL: str = "INFO"
+
+    # Security & JWT Authentication
+    SECRET_KEY: str = Field(
+        default="smart-ev-dev-secret-change-in-production-32chars",
+        description="Secret key for JWT signing and credential encryption",
+    )
+    JWT_ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
+
+    # HiveMQ Cloud Default Configuration (Backend-only)
+    HIVEMQ_HOST: str = Field(default="", description="HiveMQ Cloud broker hostname")
+    HIVEMQ_PORT: int = Field(default=8883, description="HiveMQ Cloud TLS MQTT port")
+    HIVEMQ_USERNAME: str = Field(default="", description="HiveMQ Cloud username")
+    HIVEMQ_PASSWORD: str = Field(default="", description="HiveMQ Cloud password")
+    HIVEMQ_BASE_TOPIC: str = Field(default="bajacar/motor/", description="Base MQTT topic for buggy telemetry")
+    HIVEMQ_USE_TLS: bool = Field(default=True, description="Enable TLS for HiveMQ Cloud")
+    MAX_UPLOAD_SIZE_MB: int = 25
 
     # API Server configuration
     BACKEND_HOST: str = "0.0.0.0"

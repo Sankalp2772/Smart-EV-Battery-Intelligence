@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react'
-import { Database, Server, BatteryCharging, RefreshCw, Radio } from 'lucide-react'
+import { Database, Server, BatteryCharging, RefreshCw, Radio, FileSpreadsheet } from 'lucide-react'
 import clsx from 'clsx'
 import { HealthStatus, VehicleProfile } from '../types/telemetry'
+
+export type AppPageMode = 'simulation' | 'live'
 
 interface HeaderProps {
   vehicleId: string
@@ -13,6 +15,8 @@ interface HeaderProps {
   isLoading: boolean
   profiles?: VehicleProfile[]
   selectedProfile?: VehicleProfile | null
+  activePage?: AppPageMode
+  onPageChange?: (page: AppPageMode) => void
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -25,6 +29,8 @@ export const Header: React.FC<HeaderProps> = ({
   isLoading,
   profiles = [],
   selectedProfile = null,
+  activePage = 'simulation',
+  onPageChange,
 }) => {
   const [isScrolled, setIsScrolled] = useState(false)
 
@@ -58,6 +64,32 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
       </div>
 
+      {/* 2-Page Workspace Switcher */}
+      {onPageChange && (
+        <nav className="nav-tabs" aria-label="Primary Page Navigation">
+          <button
+            type="button"
+            data-testid="nav-page-simulation"
+            className={clsx('tab-btn', activePage === 'simulation' && 'active')}
+            onClick={() => onPageChange('simulation')}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}
+          >
+            <FileSpreadsheet size={16} />
+            <span>Simulation &amp; CSV</span>
+          </button>
+          <button
+            type="button"
+            data-testid="nav-page-live"
+            className={clsx('tab-btn', activePage === 'live' && 'active')}
+            onClick={() => onPageChange('live')}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}
+          >
+            <Radio size={16} />
+            <span>Live Integration</span>
+          </button>
+        </nav>
+      )}
+
       <div className="controls-section">
         {/* Vehicle Selector */}
         <label htmlFor="vehicle-select" className="visually-hidden" style={{ display: 'none' }}>
@@ -81,6 +113,7 @@ export const Header: React.FC<HeaderProps> = ({
               <option value="EV-FIELD-001">Light EV Fleet Log (60V Pack) (EV-FIELD-001)</option>
               <option value="SIM-EV-001">Simulated Fleet EV (400V Pack) (SIM-EV-001)</option>
               <option value="EV-BAT-001">Fleet Vehicle 1 (Standard 400V) (EV-BAT-001)</option>
+              <option value="ESP32-EV-001">ESP32 Hardware Node (48V Pack) (ESP32-EV-001)</option>
             </>
           )}
         </select>

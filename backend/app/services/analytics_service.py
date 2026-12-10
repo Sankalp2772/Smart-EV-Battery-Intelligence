@@ -17,6 +17,7 @@ from backend.app.schemas.analytics import (
     RangeEstimationResponse,
     AnomalyScanRequest,
     AnomalyScanResponse,
+    BmsPowerLimitResponse,
 )
 from backend.app.services.profile_service import ProfileService
 from ml.validation import prepare_telemetry_dataframe
@@ -24,6 +25,7 @@ from ml.energy import calculate_energy_consumption
 from ml.range import estimate_remaining_range
 from ml.anomalies import BatteryAnomalyDetector, scan_telemetry_for_anomalies, ThresholdConfig
 from ml.forecasting import TemperatureForecaster
+from ml.power_limit import calculate_bms_power_limit
 
 
 # Path to pre-trained forecaster artifact
@@ -286,3 +288,34 @@ class AnalyticsService:
             anomalies=scan_result["anomalies"],
             data_quality_issues=scan_result["quality_report"].get("issues", []),
         )
+
+    @classmethod
+    def predict_bms_power_limit(
+        cls,
+        db: Session,
+        vehicle_id: str,
+        target_temp_limit_c: Optional[float] = None,
+    ) -> BmsPowerLimitResponse:
+        """Predict safe BMS power limit (kW / W / A) so battery does not breach thermal limits."""
+        raw_records = cls._fetch_records_for_vehicle(db, vehicle_id=vehicle_id, limit=50)
+        if not raw_records:
+            raise ValueError(f"No telemetry found for vehicle '{vehicle_id}'.")
+
+        profile = ProfileService.get_by_vehicle_id(db, vehicle_id=vehicle_id)
+        forecaster = cls.get_forecaster()
+        if not forecaster.is_fitted and len(raw_records) >= 30:
+            try:
+                forecaster.train_and_evaluate(raw_records, train_ratio=0.8)
+            except ValueError:
+                pass
+
+        result = calculate_bms_power_limit(
+            telemetry_history=raw_records,
+            forecaster=forecaster if forecaster.is_fitted else None,
+            nominal_voltage_v=profile.nominal_voltage_v if profile else None,
+            max_discharge_current_a=profile.maximum_discharge_current_a if profile else None,
+            temp_warning_c=profile.temperature_warning_c if profile else None,
+            temp_critical_c=profile.temperature_critical_c if profile else None,
+            target_temp_limit_c=target_temp_limit_c,
+        )
+        return BmsPowerLimitResponse(vehicle_id=vehicle_id, **result.to_dict())

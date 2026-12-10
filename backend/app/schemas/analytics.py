@@ -88,3 +88,26 @@ class AnomalyScanResponse(BaseModel):
     is_clean: bool = Field(..., description="True if no anomalies or faults were found")
     anomalies: List[Dict[str, Any]] = Field(default_factory=list, description="List of detected anomalies")
     data_quality_issues: List[str] = Field(default_factory=list, description="Quality diagnostics of input")
+
+
+class BmsPowerLimitResponse(BaseModel):
+    """Response specifying recommended BMS power limit to prevent thermal limit breach."""
+
+    vehicle_id: Optional[str] = None
+    is_available: bool = True
+    recommended_max_power_kw: float
+    recommended_max_power_w: float
+    recommended_max_current_a: float
+    rated_max_power_kw: float
+    current_power_kw: float
+    current_power_w: float
+    current_temperature_c: float
+    predicted_temperature_c: float
+    temp_limit_c: float
+    temp_critical_c: float
+    thermal_headroom_c: float
+    derating_required: bool
+    derating_percent: float
+    status: str
+    method: str
+    explanation: str

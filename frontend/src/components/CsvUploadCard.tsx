@@ -24,6 +24,12 @@ export const CsvUploadCard: React.FC<CsvUploadCardProps> = ({
 
   const fileInputRef = useRef<HTMLInputElement>(null)
 
+  React.useEffect(() => {
+    if (currentVehicleId) {
+      setTargetVehicleId(currentVehicleId)
+    }
+  }, [currentVehicleId])
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
       setSelectedFile(e.target.files[0])

@@ -231,3 +231,39 @@ export interface BatterySoHResponse {
   degradation_history: DegradationTrendPoint[]
 }
 
+export interface VehicleProfilePayload {
+  vehicle_id: string
+  display_name: string
+  battery_pack_name?: string | null
+  nominal_voltage_v?: number | null
+  minimum_voltage_v?: number | null
+  maximum_voltage_v?: number | null
+  battery_capacity_kwh?: number | null
+  usable_capacity_kwh?: number | null
+  temperature_warning_c?: number | null
+  temperature_critical_c?: number | null
+  maximum_discharge_current_a?: number | null
+  data_source_type: 'simulator' | 'uploaded_file' | 'hardware' | 'dataset' | string
+}
+
+export interface BmsPowerLimitResponse {
+  vehicle_id?: string | null
+  is_available: boolean
+  recommended_max_power_kw: number
+  recommended_max_power_w: number
+  recommended_max_current_a: number
+  rated_max_power_kw: number
+  current_power_kw: number
+  current_power_w: number
+  current_temperature_c: number
+  predicted_temperature_c: number
+  temp_limit_c: number
+  temp_critical_c: number
+  thermal_headroom_c: number
+  derating_required: boolean
+  derating_percent: number
+  status: 'OPTIMAL' | 'CAUTION' | 'DERATE_REQUIRED' | 'CRITICAL_THROTTLE' | string
+  method: string
+  explanation: string
+}
+

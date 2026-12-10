@@ -151,6 +151,61 @@ export const api = {
     )
   },
 
+  /** Create a new vehicle/battery profile */
+  async createProfile(
+    payload: import('../types/telemetry').VehicleProfilePayload
+  ): Promise<import('../types/telemetry').VehicleProfile> {
+    return request<import('../types/telemetry').VehicleProfile>(`${RAW_BASE_URL}/profiles`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    })
+  },
+
+  /** Update an existing vehicle/battery profile */
+  async updateProfile(
+    vehicleId: string,
+    payload: Partial<import('../types/telemetry').VehicleProfilePayload>
+  ): Promise<import('../types/telemetry').VehicleProfile> {
+    return request<import('../types/telemetry').VehicleProfile>(
+      `${RAW_BASE_URL}/profiles/${encodeURIComponent(vehicleId)}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      }
+    )
+  },
+
+  /** Create or update a vehicle/battery profile cleanly */
+  async upsertProfile(
+    payload: import('../types/telemetry').VehicleProfilePayload
+  ): Promise<import('../types/telemetry').VehicleProfile> {
+    try {
+      await request<import('../types/telemetry').VehicleProfile>(
+        `${RAW_BASE_URL}/profiles/${encodeURIComponent(payload.vehicle_id)}`
+      )
+      return await this.updateProfile(payload.vehicle_id, payload)
+    } catch (err: unknown) {
+      if (err instanceof ApiError && err.status === 404) {
+        return await this.createProfile(payload)
+      }
+      throw err
+    }
+  },
+
+  /** Predict safe BMS power limit (kW / W / A) to avoid hitting temperature limit */
+  async getBmsPowerLimit(
+    vehicleId: string,
+    targetTempLimitC?: number
+  ): Promise<import('../types/telemetry').BmsPowerLimitResponse> {
+    const params = new URLSearchParams({ vehicle_id: vehicleId })
+    if (targetTempLimitC !== undefined && targetTempLimitC !== null) {
+      params.append('target_temp_limit_c', String(targetTempLimitC))
+    }
+    return request<import('../types/telemetry').BmsPowerLimitResponse>(
+      `${RAW_BASE_URL}/analytics/bms-power-limit?${params.toString()}`
+    )
+  },
+
   /** Trigger a controlled burst of simulated telemetry */
   async triggerSimulatorBurst(
     params: import('../types/telemetry').SimulatorBurstRequest

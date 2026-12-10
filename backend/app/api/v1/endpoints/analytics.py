@@ -12,6 +12,7 @@ from backend.app.schemas.analytics import (
     RangeEstimationResponse,
     AnomalyScanRequest,
     AnomalyScanResponse,
+    BmsPowerLimitResponse,
 )
 from backend.app.schemas.soh import BatterySoHResponse
 from backend.app.services.analytics_service import AnalyticsService
@@ -168,5 +169,43 @@ def get_battery_soh(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"SoH analysis service error: {exc}",
+        )
+
+
+@router.get(
+    "/bms-power-limit",
+    response_model=BmsPowerLimitResponse,
+    summary="Predict Safe BMS Power Limit",
+    description=(
+        "Calculates the maximum safe power (kW / W) and current (A) the BMS should enforce "
+        "under current driving conditions to stay below the configured battery temperature limit."
+    ),
+)
+def get_bms_power_limit(
+    vehicle_id: str = Query(..., description="Vehicle or battery pack identifier"),
+    target_temp_limit_c: Optional[float] = Query(
+        None,
+        ge=0.0,
+        le=100.0,
+        description="Optional thermal limit override (°C); defaults to vehicle profile warning limit",
+    ),
+    db: Session = Depends(get_db),
+) -> BmsPowerLimitResponse:
+    """Predict recommended BMS power ceiling to prevent hitting the thermal limit."""
+    try:
+        return AnalyticsService.predict_bms_power_limit(
+            db=db,
+            vehicle_id=vehicle_id,
+            target_temp_limit_c=target_temp_limit_c,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        )
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"BMS power limit prediction error: {exc}",
         )
 

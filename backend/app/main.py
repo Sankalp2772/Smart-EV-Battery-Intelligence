@@ -10,6 +10,8 @@ from backend.app.core.logging import logger
 from backend.app.db.base import Base
 from backend.app.db.session import engine, get_db
 from backend.app.api.v1.api import api_router
+from backend.app.api.buggy import buggy_api_router
+from backend.app.api.buggy.ws import router as ws_router
 from backend.app.schemas.health import HealthResponse
 from backend.app.services.health_service import check_health
 
@@ -38,12 +40,16 @@ async def lifespan(app: FastAPI):
 
     # Start background MQTT ingestion service if enabled
     from backend.app.services.mqtt_service import mqtt_service
+    from backend.app.mqtt.hivemq_manager import hivemq_manager, ws_hub
+    import asyncio
+    ws_hub.set_loop(asyncio.get_running_loop())
     mqtt_service.start()
 
     yield
 
     logger.info("Shutting down Smart EV Battery Intelligence API...")
     mqtt_service.stop()
+    hivemq_manager.disconnect()
 
 
 app = FastAPI(
@@ -95,8 +101,10 @@ def root_health(db: Session = Depends(get_db)) -> HealthResponse:
     return check_health(db)
 
 
-# Mount versioned API router
+# Mount versioned API router + Electric Buggy API & WebSocket routers
 app.include_router(api_router, prefix="/api/v1")
+app.include_router(buggy_api_router, prefix="/api")
+app.include_router(ws_router)
 
 
 if __name__ == "__main__":
