@@ -13,9 +13,9 @@ import {
   ReferenceLine,
   Legend,
 } from 'recharts'
-import { Radio, AlertTriangle, Thermometer, ShieldCheck, Activity } from 'lucide-react'
+import { Radio, AlertTriangle, Thermometer, ShieldCheck, Activity, Bot } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
-import { buggyApi } from '../services/buggyApi'
+import { AgentTriageRunData, buggyApi } from '../services/buggyApi'
 
 const CHART_TOOLTIP = {
   backgroundColor: '#0B1120',
@@ -32,24 +32,56 @@ export const MainDashboardPage: React.FC = () => {
   const [prediction, setPrediction] = useState<any>(null)
   const [safeCurrent, setSafeCurrent] = useState<any>(null)
   const [alerts, setAlerts] = useState<any>(null)
+  const [latestTriage, setLatestTriage] = useState<AgentTriageRunData | null>(null)
+  const [triageBusy, setTriageBusy] = useState(false)
 
   const load = useCallback(async () => {
     if (!activeBattery) return
-    const [l, p, sc, al] = await Promise.allSettled([
+    const [l, p, sc, al, tr] = await Promise.allSettled([
       buggyApi.getLatestTelemetry(activeBattery.id),
       buggyApi.getLatestPrediction(activeBattery.id),
       buggyApi.getRecommendedCurrent(activeBattery.id),
       buggyApi.listAlerts(activeBattery.id, true),
+      buggyApi.listAgentRuns(activeBattery.id),
     ])
     if (l.status === 'fulfilled') setLatest(l.value)
     if (p.status === 'fulfilled') setPrediction(p.value)
     if (sc.status === 'fulfilled') setSafeCurrent(sc.value)
     if (al.status === 'fulfilled') setAlerts(al.value)
+    if (tr.status === 'fulfilled') setLatestTriage((tr.value.items || [])[0] || null)
   }, [activeBattery])
+
+  const handleQuickTriage = async () => {
+    if (!activeBattery) return
+    setTriageBusy(true)
+    try {
+      const created = await buggyApi.triggerAgentTriage({ battery_profile_id: activeBattery.id, window_minutes: 15 })
+      setLatestTriage(created)
+    } finally {
+      setTriageBusy(false)
+    }
+  }
 
   useEffect(() => {
     load()
   }, [load])
+
+  useEffect(() => {
+    if (!activeBattery || typeof WebSocket === 'undefined') return
+    const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+    const ws = new WebSocket(`${proto}//${window.location.host}/ws/telemetry`)
+    ws.onmessage = (evt) => {
+      try {
+        const msg = JSON.parse(evt.data)
+        if (msg.type === 'agent_triage' || msg.type === 'telemetry_update') {
+          load()
+        }
+      } catch {
+        // Ignore malformed WS frame
+      }
+    }
+    return () => ws.close()
+  }, [activeBattery, load])
 
   if (!activeBattery) {
     return (
@@ -138,9 +170,44 @@ export const MainDashboardPage: React.FC = () => {
         </div>
       </div>
 
+      {/* Pit-Crew AI Triage Brief */}
+      <div className="card">
+        <div className="card-header">
+          <span>
+            <Bot size={17} style={{ marginRight: '6px', verticalAlign: 'text-bottom', color: 'var(--accent)' }} />
+            Autonomous Pit-Crew Thermal Triage Agent
+          </span>
+          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+            {latestTriage && (
+              <span className={`badge ${latestTriage.status === 'awaiting_approval' ? 'badge-yellow' : latestTriage.status === 'approved' ? 'badge-green' : 'badge-rose'}`}>
+                {latestTriage.status.replace('_', ' ').toUpperCase()}
+              </span>
+            )}
+            <button type="button" className="btn btn-secondary" style={{ minHeight: '34px', padding: '0 0.75rem', fontSize: '0.82rem' }} disabled={triageBusy} onClick={handleQuickTriage}>
+              {triageBusy ? 'Diagnosing...' : 'Run AI Diagnosis'}
+            </button>
+          </div>
+        </div>
+        {latestTriage ? (
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+            <p style={{ fontSize: '0.92rem', color: 'var(--ink)', lineHeight: 1.5, margin: 0, flex: 1 }}>
+              {latestTriage.diagnosis_summary}
+            </p>
+            <Link to="/triage" className="btn btn-primary" style={{ textDecoration: 'none', minHeight: '38px' }}>
+              Review in Pit-Crew Console
+            </Link>
+          </div>
+        ) : (
+          <p style={{ color: 'var(--muted)', margin: 0 }}>
+            No triage runs yet. Click <strong>Run AI Diagnosis</strong> to analyze telemetry, alerts, and what-if current caps.
+          </p>
+        )}
+      </div>
+
       {/* Quick Actions */}
       <div style={{ display: 'flex', gap: '0.85rem', flexWrap: 'wrap' }}>
         <Link to="/live" className="btn btn-primary" style={{ textDecoration: 'none' }}>Open Live Monitoring</Link>
+        <Link to="/triage" className="btn btn-secondary" style={{ textDecoration: 'none' }}>Pit-Crew AI Triage</Link>
         <Link to="/upload" className="btn btn-secondary" style={{ textDecoration: 'none' }}>Upload CSV / Excel Log</Link>
         <Link to="/mqtt" className="btn btn-secondary" style={{ textDecoration: 'none' }}>Configure HiveMQ MQTT</Link>
       </div>

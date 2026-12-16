@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import datetime, timezone
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 from sqlalchemy import (
     Boolean,
@@ -215,3 +215,33 @@ class AnalysisResult(Base):
     thermal_analysis: Mapped[Dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
     recommendations: Mapped[Dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
     generated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
+
+
+class AgentTriageRun(Base):
+    """Audit log and HITL checkpoint state for Autonomous Pit-Crew Thermal Triage runs."""
+
+    __tablename__ = "agent_triage_runs"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    user_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    battery_profile_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("battery_profiles.id", ondelete="CASCADE"), nullable=True, index=True
+    )
+    trigger_source: Mapped[str] = mapped_column(String(32), nullable=False, default="manual")
+    alert_ids_json: Mapped[List[str]] = mapped_column(JSON, nullable=False, default=list)
+    status: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="awaiting_approval", index=True
+    )  # running | awaiting_approval | approved | rejected
+    root_cause: Mapped[str] = mapped_column(String(64), nullable=False, default="nominal")
+    severity: Mapped[str] = mapped_column(String(32), nullable=False, default="info")
+    diagnosis_summary: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    tool_trace_json: Mapped[List[Dict[str, Any]]] = mapped_column(JSON, nullable=False, default=list)
+    what_if_matrix_json: Mapped[List[Dict[str, Any]]] = mapped_column(JSON, nullable=False, default=list)
+    proposed_action_json: Mapped[Dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    llm_mode: Mapped[str] = mapped_column(String(32), nullable=False, default="deterministic_hybrid")
+    reviewed_by: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    review_note: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow, index=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow, onupdate=_utcnow)

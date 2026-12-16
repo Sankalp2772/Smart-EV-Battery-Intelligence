@@ -12,6 +12,7 @@ from backend.app.models.buggy import (
     PredictionRecord,
     ThermalAlert,
     AnalysisResult,
+    AgentTriageRun,
 )
 
 __all__ = [
@@ -26,4 +27,5 @@ __all__ = [
     "PredictionRecord",
     "ThermalAlert",
     "AnalysisResult",
+    "AgentTriageRun",
 ]

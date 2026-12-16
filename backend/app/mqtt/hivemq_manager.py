@@ -564,13 +564,22 @@ class HiveMQTelemetryManager:
                 )
                 recommendation_dict = rec.to_dict()
 
-                evaluate_telemetry_and_predictions(
+                created_alerts = evaluate_telemetry_and_predictions(
                     db=db,
                     profile=profile,
                     latest_reading=snapshot,
                     prediction=pred,
                     mqtt_connected=self._connected or snapshot.get("source") == "simulator",
                 )
+                if created_alerts:
+                    from backend.app.agents.triage_graph import maybe_auto_trigger_triage
+
+                    maybe_auto_trigger_triage(
+                        db=db,
+                        profile=profile,
+                        created_alerts=created_alerts,
+                        mqtt_status=self.get_status(),
+                    )
         except Exception as exc:
             logger.error(f"Failed to persist MQTT snapshot: {exc}")
             db.rollback()
@@ -597,6 +606,9 @@ class HiveMQTelemetryManager:
         with self._lock:
             base = self._base_topic
             temp_topic = self._topic_mappings.get("battery_temp", f"{base}battery_temp")
+            if battery_temp is None:
+                self._latest_state["battery_temperatures"] = {}
+                self._sensor_timestamps.clear()
 
         messages = [
             (f"{base}voltage", str(voltage)),

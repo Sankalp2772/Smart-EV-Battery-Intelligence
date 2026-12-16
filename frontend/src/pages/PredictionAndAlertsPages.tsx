@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
   ResponsiveContainer,
   LineChart,
@@ -9,7 +10,7 @@ import {
   Tooltip,
   Legend,
 } from 'recharts'
-import { Thermometer, ShieldAlert, CheckCircle2, BellRing } from 'lucide-react'
+import { Thermometer, ShieldAlert, CheckCircle2, BellRing, Bot } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { buggyApi } from '../services/buggyApi'
 
@@ -156,8 +157,10 @@ export const TemperaturePredictionPage: React.FC = () => {
 
 export const AlertsPage: React.FC = () => {
   const { activeBattery } = useAuth()
+  const navigate = useNavigate()
   const [alerts, setAlerts] = useState<any[]>([])
   const [unackOnly, setUnackOnly] = useState(false)
+  const [diagnosingId, setDiagnosingId] = useState<string | null>(null)
 
   const loadAlerts = useCallback(async () => {
     if (!activeBattery) return
@@ -172,6 +175,17 @@ export const AlertsPage: React.FC = () => {
   const handleAck = async (id: string) => {
     await buggyApi.acknowledgeAlert(id)
     await loadAlerts()
+  }
+
+  const handleDiagnoseAlert = async (alertId: string) => {
+    if (!activeBattery) return
+    setDiagnosingId(alertId)
+    try {
+      await buggyApi.triggerAgentTriage({ battery_profile_id: activeBattery.id, alert_id: alertId })
+      navigate('/triage')
+    } finally {
+      setDiagnosingId(null)
+    }
   }
 
   return (
@@ -229,9 +243,21 @@ export const AlertsPage: React.FC = () => {
               {a.acknowledged ? (
                 <span className="badge badge-green">Acknowledged</span>
               ) : (
-                <button type="button" className="btn btn-secondary" style={{ minHeight: '40px' }} onClick={() => handleAck(a.id)}>
-                  Acknowledge
-                </button>
+                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    style={{ minHeight: '40px' }}
+                    disabled={diagnosingId === a.id}
+                    onClick={() => handleDiagnoseAlert(a.id)}
+                  >
+                    <Bot size={15} />
+                    <span>{diagnosingId === a.id ? 'Diagnosing...' : 'Diagnose with Agent'}</span>
+                  </button>
+                  <button type="button" className="btn btn-secondary" style={{ minHeight: '40px' }} onClick={() => handleAck(a.id)}>
+                    Acknowledge
+                  </button>
+                </div>
               )}
             </div>
           ))}

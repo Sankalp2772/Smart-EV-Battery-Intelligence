@@ -38,6 +38,13 @@ class Settings(BaseSettings):
     HIVEMQ_USE_TLS: bool = Field(default=True, description="Enable TLS for HiveMQ Cloud")
     MAX_UPLOAD_SIZE_MB: int = 25
 
+    # Agentic AI (Pit-Crew Thermal Triage Agent)
+    AGENT_AUTO_TRIAGE_ENABLED: bool = True
+    AGENT_TRIAGE_COOLDOWN_SECONDS: int = 90
+    GEMINI_API_KEY: str = Field(default="", description="Optional Gemini API key for LLM synthesis")
+    OPENAI_API_KEY: str = Field(default="", description="Optional OpenAI API key for LLM synthesis")
+    AGENT_LLM_MODEL: str = Field(default="gemini-2.0-flash", description="Preferred LLM model when key is configured")
+
     # API Server configuration
     BACKEND_HOST: str = "0.0.0.0"
     BACKEND_PORT: int = 8000

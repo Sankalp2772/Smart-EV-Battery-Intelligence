@@ -13,6 +13,7 @@ import {
   Settings,
   LogOut,
   PlusCircle,
+  Bot,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 
@@ -21,6 +22,7 @@ const NAV_ITEMS = [
   { to: '/live', label: 'Live Monitoring', icon: Radio },
   { to: '/predictions', label: 'Temp Prediction', icon: Thermometer },
   { to: '/alerts', label: 'Alerts & Warnings', icon: BellRing },
+  { to: '/triage', label: 'Pit-Crew AI Triage', icon: Bot },
   { to: '/historical', label: 'Historical Analysis', icon: History },
   { to: '/upload', label: 'Upload CSV / Excel', icon: UploadCloud },
   { to: '/batteries', label: 'Battery Profiles', icon: BatteryCharging },

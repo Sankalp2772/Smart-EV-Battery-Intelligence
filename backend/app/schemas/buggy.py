@@ -227,3 +227,39 @@ class MqttTestPayloadRequest(BaseModel):
     soc: float = 78.0
     speed: float = 32.0
     rpm: float = 2100.0
+
+
+# ==============================================================================
+# Autonomous Pit-Crew Thermal Triage Agent Schemas
+# ==============================================================================
+class AgentTriageTriggerRequest(BaseModel):
+    battery_profile_id: Optional[str] = None
+    alert_id: Optional[str] = None
+    window_minutes: int = Field(default=15, ge=1, le=180)
+
+
+class AgentDecisionRequest(BaseModel):
+    note: Optional[str] = Field(default=None, max_length=1000)
+    acknowledge_linked_alerts: bool = True
+
+
+class AgentTriageRunOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    user_id: Optional[str] = None
+    battery_profile_id: Optional[str] = None
+    trigger_source: str
+    alert_ids_json: List[str] = Field(default_factory=list)
+    status: str
+    root_cause: str
+    severity: str
+    diagnosis_summary: str
+    tool_trace_json: List[Dict[str, Any]] = Field(default_factory=list)
+    what_if_matrix_json: List[Dict[str, Any]] = Field(default_factory=list)
+    proposed_action_json: Dict[str, Any] = Field(default_factory=dict)
+    llm_mode: str
+    reviewed_by: Optional[str] = None
+    review_note: Optional[str] = None
+    created_at: datetime
+    updated_at: datetime

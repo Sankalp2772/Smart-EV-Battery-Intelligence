@@ -75,6 +75,52 @@ export interface BatteryProfileData {
   updated_at: string
 }
 
+export interface AgentToolTraceEntry {
+  step: string
+  tool: string
+  timestamp: string
+  summary: string
+  data?: Record<string, any>
+}
+
+export interface AgentWhatIfScenario {
+  label: string
+  current_a: number
+  t_5m: number
+  t_10m: number
+  t_15m: number
+  t_20m: number
+  peak_20m_c: number
+  status: string
+}
+
+export interface AgentTriageRunData {
+  id: string
+  user_id?: string | null
+  battery_profile_id?: string | null
+  trigger_source: string
+  alert_ids_json: string[]
+  status: 'running' | 'awaiting_approval' | 'approved' | 'rejected'
+  root_cause: string
+  severity: string
+  diagnosis_summary: string
+  tool_trace_json: AgentToolTraceEntry[]
+  what_if_matrix_json: AgentWhatIfScenario[]
+  proposed_action_json: {
+    action_type?: string
+    headline?: string
+    recommended_max_current_a?: number | null
+    correlated_alert_count?: number
+    advisory_only?: boolean
+    requires_human_approval?: boolean
+  }
+  llm_mode: string
+  reviewed_by?: string | null
+  review_note?: string | null
+  created_at: string
+  updated_at: string
+}
+
 export const buggyApi = {
   // Auth
   async register(email: string, password: string, full_name: string) {
@@ -248,6 +294,33 @@ export const buggyApi = {
   },
   async getModelEvaluation() {
     const { data } = await http.get('/model/evaluation')
+    return data
+  },
+
+  // Autonomous Pit-Crew Thermal Triage Agent
+  async triggerAgentTriage(payload: { battery_profile_id?: string; alert_id?: string; window_minutes?: number } = {}) {
+    const { data } = await http.post<AgentTriageRunData>('/agent/triage', payload)
+    return data
+  },
+  async listAgentRuns(batteryProfileId?: string, statusFilter?: string) {
+    const params: Record<string, unknown> = {}
+    if (batteryProfileId) params.battery_profile_id = batteryProfileId
+    if (statusFilter) params.status = statusFilter
+    const { data } = await http.get<{ pending_approvals: number; items: AgentTriageRunData[] }>('/agent/runs', { params })
+    return data
+  },
+  async approveAgentRun(runId: string, note?: string, acknowledgeLinkedAlerts = true) {
+    const { data } = await http.post<AgentTriageRunData>(`/agent/runs/${runId}/approve`, {
+      note: note || undefined,
+      acknowledge_linked_alerts: acknowledgeLinkedAlerts,
+    })
+    return data
+  },
+  async rejectAgentRun(runId: string, note?: string) {
+    const { data } = await http.post<AgentTriageRunData>(`/agent/runs/${runId}/reject`, {
+      note: note || undefined,
+      acknowledge_linked_alerts: false,
+    })
     return data
   },
 }

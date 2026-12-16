@@ -6,6 +6,7 @@ import { LoginPage, RegisterPage, ForgotPasswordPage } from './pages/AuthPages'
 import { BatterySetupPage, BatteryProfilesPage } from './pages/BatteryConfigPages'
 import { MainDashboardPage, LiveMonitoringPage } from './pages/DashboardAndLivePages'
 import { TemperaturePredictionPage, AlertsPage } from './pages/PredictionAndAlertsPages'
+import { AgentTriagePage } from './pages/AgentTriagePage'
 import { UploadDataPage, HistoricalAnalysisPage, SessionDetailsPage } from './pages/HistoricalPages'
 import { MqttConfigPage, ModelPerformancePage, SettingsPage } from './pages/SystemPages'
 import { TwoPageLabApp } from './TwoPageLabApp'
@@ -33,6 +34,7 @@ export const App: React.FC = () => {
           <Route path="/live" element={<ShellRoute><LiveMonitoringPage /></ShellRoute>} />
           <Route path="/predictions" element={<ShellRoute><TemperaturePredictionPage /></ShellRoute>} />
           <Route path="/alerts" element={<ShellRoute><AlertsPage /></ShellRoute>} />
+          <Route path="/triage" element={<ShellRoute><AgentTriagePage /></ShellRoute>} />
           <Route path="/historical" element={<ShellRoute><HistoricalAnalysisPage /></ShellRoute>} />
           <Route path="/upload" element={<ShellRoute><UploadDataPage /></ShellRoute>} />
           <Route path="/sessions/:id" element={<ShellRoute><SessionDetailsPage /></ShellRoute>} />

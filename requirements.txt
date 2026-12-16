@@ -39,3 +39,7 @@ httpx==0.28.1
 
 # Telemetry & IoT Protocols
 paho-mqtt>=2.1.0
+
+# Agentic AI Orchestration (LangGraph + Tool Calling)
+langgraph>=0.2.0
+langchain-core>=0.3.0
