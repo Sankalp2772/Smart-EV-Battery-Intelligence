@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from backend.app.agents.triage_graph import (
     approve_triage_run,
     reject_triage_run,
+    rerun_triage_with_feedback,
     run_pit_crew_triage,
 )
 from backend.app.core.security import get_current_user
@@ -16,6 +17,7 @@ from backend.app.models.buggy import AgentTriageRun, BatteryProfile, User
 from backend.app.mqtt.hivemq_manager import hivemq_manager
 from backend.app.schemas.buggy import (
     AgentDecisionRequest,
+    AgentRerunFeedbackRequest,
     AgentTriageRunOut,
     AgentTriageTriggerRequest,
 )
@@ -64,6 +66,7 @@ def trigger_triage(
         user_id=current_user.id,
         target_alert_id=payload.alert_id,
         window_minutes=payload.window_minutes,
+        engineer_feedback=payload.engineer_feedback,
         mqtt_status=hivemq_manager.get_status(),
         broadcast_ws=True,
     )
@@ -155,3 +158,25 @@ def reject_run(
         note=payload.note,
     )
     return AgentTriageRunOut.model_validate(updated)
+
+
+@router.post("/runs/{run_id}/rerun-with-feedback", response_model=AgentTriageRunOut, status_code=status.HTTP_201_CREATED)
+def rerun_with_feedback(
+    run_id: str,
+    payload: AgentRerunFeedbackRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> AgentTriageRunOut:
+    """Record engineer feedback on prior run and trigger a feedback-adapted LangGraph triage pass."""
+    prior = _get_owned_run(db, run_id, current_user)
+    profile = _resolve_user_profile(db, current_user, prior.battery_profile_id)
+    new_run = rerun_triage_with_feedback(
+        db=db,
+        prior_run=prior,
+        profile=profile,
+        reviewer_email=current_user.email,
+        feedback=payload.feedback.strip(),
+        window_minutes=payload.window_minutes,
+        mqtt_status=hivemq_manager.get_status(),
+    )
+    return AgentTriageRunOut.model_validate(new_run)

@@ -6,6 +6,7 @@ import {
   ChevronUp,
   Cpu,
   Play,
+  RefreshCw,
   ShieldAlert,
   XCircle,
 } from 'lucide-react'
@@ -121,6 +122,22 @@ export const AgentTriagePage: React.FC = () => {
     }
   }
 
+  const handleFeedbackRerun = async (runId: string) => {
+    const feedbackText = reviewNote.trim() || 'Use stricter 20m thermal safety margin'
+    setBusy(true)
+    setError(null)
+    try {
+      const nextRun = await buggyApi.rerunAgentWithFeedback(runId, feedbackText, 15)
+      setSelectedId(nextRun.id)
+      setReviewNote('')
+      await loadRuns()
+    } catch (err: any) {
+      setError(err?.response?.data?.detail || 'Failed to rerun triage with feedback.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const activeRun = runs.find((r) => r.id === selectedId) || runs[0] || null
 
   return (
@@ -193,14 +210,42 @@ export const AgentTriagePage: React.FC = () => {
 
               {activeRun.proposed_action_json?.headline && (
                 <div style={{ padding: '0.9rem 1rem', borderRadius: '12px', backgroundColor: 'var(--surface-deep)', border: '1px solid var(--line)' }}>
-                  <div style={{ fontSize: '0.78rem', textTransform: 'uppercase', color: 'var(--accent)', fontWeight: 700, marginBottom: '0.25rem' }}>
-                    Proposed Advisory Action (Zero Auto-Control)
+                  <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.35rem' }}>
+                    <span style={{ fontSize: '0.78rem', textTransform: 'uppercase', color: 'var(--accent)', fontWeight: 700 }}>
+                      Proposed Advisory Action (Zero Auto-Control)
+                    </span>
+                    <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                      {(activeRun.proposed_action_json.refinement_iterations || 1) > 1 && (
+                        <span className="badge badge-yellow">
+                          Self-Critique Loop: {activeRun.proposed_action_json.refinement_iterations} Passes
+                        </span>
+                      )}
+                      {activeRun.proposed_action_json.model_drift_audit?.status && (
+                        <span className={`badge ${activeRun.proposed_action_json.model_drift_audit.drift_detected ? 'badge-rose' : 'badge-green'}`}>
+                          Forecast Drift: {activeRun.proposed_action_json.model_drift_audit.drift_detected
+                            ? `MAE ${activeRun.proposed_action_json.model_drift_audit.mae_10m_c}°C`
+                            : activeRun.proposed_action_json.model_drift_audit.status.replace(/_/g, ' ')}
+                        </span>
+                      )}
+                      {(activeRun.proposed_action_json.feedback_memory_count || 0) > 0 && (
+                        <span className="badge badge-blue">
+                          Memory: {activeRun.proposed_action_json.feedback_memory_count} Prior Review(s)
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <div style={{ fontSize: '0.95rem', fontWeight: 600, color: 'var(--ink)' }}>
                     {activeRun.proposed_action_json.headline}
                   </div>
+                  {activeRun.proposed_action_json.self_critique?.issues && activeRun.proposed_action_json.self_critique.issues.length > 0 && (
+                    <ul style={{ margin: '0.45rem 0 0 1.1rem', fontSize: '0.84rem', color: '#FBBF24' }}>
+                      {activeRun.proposed_action_json.self_critique.issues.map((issue, idx) => (
+                        <li key={idx}>{issue}</li>
+                      ))}
+                    </ul>
+                  )}
                   {activeRun.proposed_action_json.correlated_alert_count ? (
-                    <div style={{ fontSize: '0.84rem', color: 'var(--muted)', marginTop: '0.25rem' }}>
+                    <div style={{ fontSize: '0.84rem', color: 'var(--muted)', marginTop: '0.35rem' }}>
                       Correlated Alerts Linked: {activeRun.proposed_action_json.correlated_alert_count}
                     </div>
                   ) : null}
@@ -267,6 +312,15 @@ export const AgentTriagePage: React.FC = () => {
                     >
                       <CheckCircle2 size={16} />
                       <span>Approve &amp; Acknowledge Alerts</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      disabled={busy}
+                      onClick={() => handleFeedbackRerun(activeRun.id)}
+                    >
+                      <RefreshCw size={16} />
+                      <span>Re-run with Feedback</span>
                     </button>
                     <button
                       type="button"

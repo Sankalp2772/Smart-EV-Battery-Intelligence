@@ -195,8 +195,21 @@ describe('Electric Buggy Thermal Intelligence Router & Pages', () => {
         correlated_alert_count: 1,
         advisory_only: true,
         requires_human_approval: true,
+        refinement_iterations: 2,
+        self_critique: {
+          passed: true,
+          needs_refinement: false,
+          issues: ['Initial 10m Safe Max Cap climbed near warning at +20m; refined to 20m horizon.'],
+        },
+        model_drift_audit: {
+          evaluated_pairs: 4,
+          mae_10m_c: 2.3,
+          drift_detected: true,
+          status: 'drift_detected',
+        },
+        feedback_memory_count: 1,
       },
-      llm_mode: 'deterministic_hybrid',
+      llm_mode: 'deterministic_reflective',
       created_at: '2026-12-16T14:50:00Z',
       updated_at: '2026-12-16T14:50:00Z',
     }
@@ -220,6 +233,8 @@ describe('Electric Buggy Thermal Intelligence Router & Pages', () => {
       expect(screen.getByText(/Sustained 110A discharge/i)).toBeInTheDocument()
       expect(screen.getByText('Present Load')).toBeInTheDocument()
       expect(screen.getByText(/1\. Gather Telemetry Context/i)).toBeInTheDocument()
+      expect(screen.getByText(/Self-Critique Loop: 2 Passes/i)).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /Re-run with Feedback/i })).toBeInTheDocument()
     })
 
     fireEvent.click(screen.getByRole('button', { name: /Approve & Acknowledge Alerts/i }))

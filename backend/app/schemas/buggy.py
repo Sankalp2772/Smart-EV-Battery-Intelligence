@@ -236,11 +236,17 @@ class AgentTriageTriggerRequest(BaseModel):
     battery_profile_id: Optional[str] = None
     alert_id: Optional[str] = None
     window_minutes: int = Field(default=15, ge=1, le=180)
+    engineer_feedback: Optional[str] = Field(default=None, max_length=1000)
 
 
 class AgentDecisionRequest(BaseModel):
     note: Optional[str] = Field(default=None, max_length=1000)
     acknowledge_linked_alerts: bool = True
+
+
+class AgentRerunFeedbackRequest(BaseModel):
+    feedback: str = Field(..., min_length=3, max_length=1000)
+    window_minutes: int = Field(default=15, ge=1, le=180)
 
 
 class AgentTriageRunOut(BaseModel):

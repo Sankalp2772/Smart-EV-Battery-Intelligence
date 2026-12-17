@@ -13,6 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.app.models.buggy import (
+    AgentTriageRun,
     BatteryProfile,
     BatteryTelemetry,
     PredictionRecord,
@@ -323,9 +324,106 @@ def analyze_root_cause_signals(
     }
 
 
+def fetch_engineer_feedback_memory(db: Session, profile_id: str, limit: int = 5) -> List[Dict[str, Any]]:
+    """Tool: Retrieve past reviewed HITL engineer notes & rejections for closed-loop adaptation."""
+    rows = list(
+        db.scalars(
+            select(AgentTriageRun)
+            .where(
+                AgentTriageRun.battery_profile_id == profile_id,
+                AgentTriageRun.status.in_(["approved", "rejected"]),
+            )
+            .order_by(AgentTriageRun.updated_at.desc())
+            .limit(limit)
+        ).all()
+    )
+    return [
+        {
+            "run_id": r.id,
+            "status": r.status,
+            "root_cause": r.root_cause,
+            "review_note": r.review_note,
+            "reviewed_by": r.reviewed_by,
+            "timestamp": r.updated_at.isoformat(),
+        }
+        for r in rows
+        if r.review_note
+    ]
+
+
+def audit_prediction_model_drift(db: Session, profile_id: str) -> Dict[str, Any]:
+    """Tool: Audit recent thermal forecast error (predicted +10m vs observed temperature) for model drift."""
+    preds = list(
+        db.scalars(
+            select(PredictionRecord)
+            .where(
+                PredictionRecord.battery_profile_id == profile_id,
+                PredictionRecord.predicted_10m.is_not(None),
+            )
+            .order_by(PredictionRecord.timestamp.desc())
+            .limit(20)
+        ).all()
+    )
+    tels = list(
+        db.scalars(
+            select(BatteryTelemetry)
+            .where(BatteryTelemetry.battery_profile_id == profile_id)
+            .order_by(BatteryTelemetry.timestamp.desc())
+            .limit(120)
+        ).all()
+    )
+    tel_points: List[tuple[datetime, float]] = []
+    for t in tels:
+        max_t, _, _, _ = extract_battery_temp_stats(t.battery_temperatures)
+        if max_t is None:
+            continue
+        ts = t.timestamp if t.timestamp.tzinfo else t.timestamp.replace(tzinfo=timezone.utc)
+        tel_points.append((ts, max_t))
+
+    errors: List[float] = []
+    signed_errors: List[float] = []
+    for p in preds:
+        pts = p.timestamp if p.timestamp.tzinfo else p.timestamp.replace(tzinfo=timezone.utc)
+        target_ts = pts + timedelta(minutes=10)
+        nearest = min(
+            tel_points,
+            key=lambda item: abs((item[0] - target_ts).total_seconds()),
+            default=None,
+        )
+        if nearest and abs((nearest[0] - target_ts).total_seconds()) <= 180.0 and p.predicted_10m is not None:
+            err = nearest[1] - float(p.predicted_10m)
+            errors.append(abs(err))
+            signed_errors.append(err)
+
+    if not errors:
+        return {
+            "evaluated_pairs": 0,
+            "mae_10m_c": None,
+            "mean_bias_c": None,
+            "drift_detected": False,
+            "recommended_uncertainty_c": 1.5,
+            "status": "insufficient_pairs",
+        }
+
+    mae = round(float(np.mean(errors)), 2)
+    bias = round(float(np.mean(signed_errors)), 2)
+    drift = mae >= 2.0
+    return {
+        "evaluated_pairs": len(errors),
+        "mae_10m_c": mae,
+        "mean_bias_c": bias,
+        "drift_detected": drift,
+        "recommended_uncertainty_c": 2.5 if drift else 1.5,
+        "status": "drift_detected" if drift else "calibrated_within_bounds",
+    }
+
+
 def run_what_if_current_sweep(
     profile: BatteryProfile,
     latest: Optional[Dict[str, Any]],
+    horizon_minutes: int = 10,
+    uncertainty_margin_c: float = 1.5,
+    deep_cool_sweep: bool = False,
 ) -> Dict[str, Any]:
     """Tool: Simulate 5/10/15/20-minute pack thermal trajectories across candidate current caps."""
     if not latest or latest.get("max_temp") is None or latest.get("current") is None:
@@ -349,7 +447,8 @@ def run_what_if_current_sweep(
         electrical_limits=profile.electrical_limits,
         thermal_limits=profile.thermal_limits,
         thermal_model_params=profile.thermal_model_params,
-        horizon_minutes=10,
+        horizon_minutes=horizon_minutes,
+        uncertainty_margin_c=uncertainty_margin_c,
     )
 
     r_int, c_th, h_cool, is_calibrated = resolve_thermal_params(profile.thermal_model_params)
@@ -360,13 +459,20 @@ def run_what_if_current_sweep(
         ("Present Load", round(current_a, 1)),
     ]
     if rec.available and rec.recommended_max_current_a is not None:
-        candidates.append(("Safe Max Cap", round(rec.recommended_max_current_a, 1)))
+        candidates.append((f"Safe Max Cap ({horizon_minutes}m, ±{uncertainty_margin_c}°C)", round(rec.recommended_max_current_a, 1)))
     candidates.extend(
         [
             ("80% Load Step-Down", round(min(max_cont_a, current_a * 0.8), 1)),
             ("Cool-Down Cruise (50%)", round(min(max_cont_a, max(10.0, current_a * 0.5)), 1)),
         ]
     )
+    if deep_cool_sweep:
+        candidates.extend(
+            [
+                ("Severe Derate (30%)", round(min(max_cont_a, max(8.0, current_a * 0.3)), 1)),
+                ("Pit Limp-Home (15 A)", min(max_cont_a, 15.0)),
+            ]
+        )
 
     # Deduplicate same current values while preserving priority labels
     seen_amps = set()
@@ -405,9 +511,74 @@ def run_what_if_current_sweep(
     return {
         "available": True,
         "calibrated_model": is_calibrated,
+        "horizon_minutes": horizon_minutes,
+        "uncertainty_margin_c": uncertainty_margin_c,
         "safe_current_recommendation": rec.to_dict(),
         "scenarios": scenarios,
         "reason": None,
+    }
+
+
+def self_critique_triage_plan(
+    profile: BatteryProfile,
+    diagnosis: Dict[str, Any],
+    what_if: Dict[str, Any],
+    drift_audit: Dict[str, Any],
+    feedback_memory: List[Dict[str, Any]],
+    engineer_feedback: Optional[str],
+    iteration: int,
+) -> Dict[str, Any]:
+    """Tool: Self-Critique verification checking 20m safety margins, drift, and past engineer feedback."""
+    warn_c = float((profile.thermal_limits or {}).get("warning_temp_c") or 45.0)
+    scenarios = what_if.get("scenarios") or []
+    issues: List[str] = []
+    needs_refinement = False
+    next_horizon = int(what_if.get("horizon_minutes") or 10)
+    next_margin = float(what_if.get("uncertainty_margin_c") or 1.5)
+    enable_deep_sweep = False
+
+    if what_if.get("available") and scenarios:
+        # Verify whether the recommended safe cap holds below warning at +20m
+        safe_row = next((s for s in scenarios if "Safe Max Cap" in s["label"]), None)
+        if safe_row and safe_row["t_20m"] >= warn_c and iteration == 0:
+            issues.append(
+                f"Initial 10m Safe Max Cap ({safe_row['current_a']} A) climbs to {safe_row['t_20m']}°C at +20m "
+                f"(>= {warn_c}°C warning). Triggering 20m horizon refinement & limp-home sweep."
+            )
+            needs_refinement = True
+            next_horizon = 20
+            enable_deep_sweep = True
+
+    if drift_audit.get("drift_detected") and next_margin < 2.5 and iteration == 0:
+        issues.append(
+            f"10m forecast MAE is {drift_audit['mae_10m_c']}°C (model drift). "
+            f"Widening safety uncertainty margin from {next_margin}°C to 2.5°C."
+        )
+        needs_refinement = True
+        next_margin = 2.5
+        enable_deep_sweep = True
+
+    if engineer_feedback and any(k in engineer_feedback.lower() for k in ("strict", "tight", "safer", "20", "cool")) and iteration == 0:
+        issues.append("Incorporating live engineer feedback for stricter 20m thermal safety margin.")
+        needs_refinement = True
+        next_horizon = 20
+        next_margin = max(next_margin, 2.0)
+        enable_deep_sweep = True
+
+    recent_rejections = [f for f in feedback_memory if f.get("status") == "rejected"]
+    if recent_rejections:
+        issues.append(
+            f"Verified against {len(recent_rejections)} prior engineer rejection note(s) on this battery pack."
+        )
+
+    return {
+        "passed": not needs_refinement,
+        "needs_refinement": needs_refinement,
+        "iteration": iteration,
+        "issues": issues,
+        "next_horizon_minutes": next_horizon,
+        "next_uncertainty_margin_c": next_margin,
+        "enable_deep_sweep": enable_deep_sweep,
     }
 
 

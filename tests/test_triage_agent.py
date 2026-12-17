@@ -2,7 +2,7 @@
 
 from datetime import datetime, timedelta, timezone
 
-from backend.app.models.buggy import BatteryTelemetry, ThermalAlert
+from backend.app.models.buggy import BatteryTelemetry, PredictionRecord, ThermalAlert
 
 
 def _auth_headers(client, email="triage@test.dev", password="Password123!"):
@@ -85,9 +85,10 @@ def test_triage_electrical_heating_and_hitl_approval(client, db_session):
     run = items[0]
     assert run["status"] == "awaiting_approval"
     assert run["root_cause"] == "electrical_heating"
-    assert len(run["tool_trace_json"]) == 6
+    assert len(run["tool_trace_json"]) >= 8
     assert len(run["what_if_matrix_json"]) >= 2
     assert run["proposed_action_json"]["requires_human_approval"] is True
+    pre_count = len(run["tool_trace_json"])
 
     # Approve via HITL checkpoint and verify linked alerts become acknowledged
     approve_res = client.post(
@@ -99,7 +100,7 @@ def test_triage_electrical_heating_and_hitl_approval(client, db_session):
     approved = approve_res.json()
     assert approved["status"] == "approved"
     assert approved["reviewed_by"] == "triage_heat@test.dev"
-    assert len(approved["tool_trace_json"]) == 7
+    assert len(approved["tool_trace_json"]) == pre_count + 1
 
     alerts_res = client.get(f"/api/alerts?battery_profile_id={profile['id']}&unacknowledged_only=true", headers=headers)
     assert alerts_res.status_code == 200
@@ -161,3 +162,62 @@ def test_triage_sensor_fault_detection_and_rejection(client, db_session):
 
     alerts_res = client.get(f"/api/alerts?battery_profile_id={profile['id']}&unacknowledged_only=true", headers=headers)
     assert alerts_res.json()["unacknowledged"] == 1
+
+
+def test_triage_self_critique_loop_drift_audit_and_feedback_rerun(client, db_session):
+    headers = _auth_headers(client, email="triage_deep@test.dev")
+    profile = _create_profile(client, headers)
+
+    now = datetime.now(timezone.utc)
+    # Historical prediction +10m that drifted by 5.5°C from actual observed temperature
+    db_session.add(
+        PredictionRecord(
+            battery_profile_id=profile["id"],
+            timestamp=now - timedelta(minutes=10),
+            current_temperature=34.0,
+            predicted_10m=36.0,
+            confidence="moderate",
+        )
+    )
+    db_session.add(
+        BatteryTelemetry(
+            battery_profile_id=profile["id"],
+            timestamp=now - timedelta(seconds=15),
+            voltage=50.4,
+            current=98.0,
+            power=4.94,
+            soc=68.0,
+            battery_temperatures={"battery_temp": 41.5},
+            ambient_temperature=28.0,
+            speed=25.0,
+            source="mqtt",
+        )
+    )
+    db_session.commit()
+
+    res = client.post(
+        "/api/agent/triage",
+        json={"battery_profile_id": profile["id"], "window_minutes": 15},
+        headers=headers,
+    )
+    assert res.status_code == 201
+    run = res.json()
+    action = run["proposed_action_json"]
+    assert action["model_drift_audit"]["drift_detected"] is True
+    assert action["model_drift_audit"]["mae_10m_c"] >= 2.0
+    # Self-critique loop triggered second sweep because 10m drift >= 2°C
+    assert action["refinement_iterations"] == 2
+    assert any("Pit Limp-Home" in s["label"] for s in run["what_if_matrix_json"])
+
+    # Rerun with explicit engineer feedback -> marks old run rejected & adapts next run
+    rerun_res = client.post(
+        f"/api/agent/runs/{run['id']}/rerun-with-feedback",
+        json={"feedback": "Use stricter 20m safe cooling cap for endurance lap.", "window_minutes": 15},
+        headers=headers,
+    )
+    assert rerun_res.status_code == 201
+    next_run = rerun_res.json()
+    assert next_run["trigger_source"] == "feedback_rerun"
+    assert next_run["proposed_action_json"]["feedback_memory_count"] >= 1
+    assert "stricter 20m" in next_run["proposed_action_json"]["applied_engineer_feedback"]
+    assert next_run["proposed_action_json"]["refinement_iterations"] == 2

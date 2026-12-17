@@ -41,9 +41,11 @@ class Settings(BaseSettings):
     # Agentic AI (Pit-Crew Thermal Triage Agent)
     AGENT_AUTO_TRIAGE_ENABLED: bool = True
     AGENT_TRIAGE_COOLDOWN_SECONDS: int = 90
-    GEMINI_API_KEY: str = Field(default="", description="Optional Gemini API key for LLM synthesis")
-    OPENAI_API_KEY: str = Field(default="", description="Optional OpenAI API key for LLM synthesis")
-    AGENT_LLM_MODEL: str = Field(default="gemini-2.0-flash", description="Preferred LLM model when key is configured")
+    GROQ_API_KEY: str = Field(default="", description="Optional Groq API key (LLaMA 3.3 70B) for agent reasoning")
+    GROQ_MODEL: str = Field(default="llama-3.3-70b-versatile", description="Groq LLM model")
+    GEMINI_API_KEY: str = Field(default="", description="Optional Gemini API key for agent reasoning")
+    OPENAI_API_KEY: str = Field(default="", description="Optional OpenAI API key for agent reasoning")
+    AGENT_LLM_MODEL: str = Field(default="gemini-2.0-flash", description="Preferred Gemini model when key is configured")
 
     # API Server configuration
     BACKEND_HOST: str = "0.0.0.0"

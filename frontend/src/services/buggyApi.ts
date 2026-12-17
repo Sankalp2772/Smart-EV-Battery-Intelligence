@@ -113,6 +113,21 @@ export interface AgentTriageRunData {
     correlated_alert_count?: number
     advisory_only?: boolean
     requires_human_approval?: boolean
+    refinement_iterations?: number
+    self_critique?: {
+      passed?: boolean
+      needs_refinement?: boolean
+      issues?: string[]
+    }
+    model_drift_audit?: {
+      evaluated_pairs?: number
+      mae_10m_c?: number | null
+      mean_bias_c?: number | null
+      drift_detected?: boolean
+      status?: string
+    }
+    feedback_memory_count?: number
+    applied_engineer_feedback?: string | null
   }
   llm_mode: string
   reviewed_by?: string | null
@@ -320,6 +335,13 @@ export const buggyApi = {
     const { data } = await http.post<AgentTriageRunData>(`/agent/runs/${runId}/reject`, {
       note: note || undefined,
       acknowledge_linked_alerts: false,
+    })
+    return data
+  },
+  async rerunAgentWithFeedback(runId: string, feedback: string, windowMinutes = 15) {
+    const { data } = await http.post<AgentTriageRunData>(`/agent/runs/${runId}/rerun-with-feedback`, {
+      feedback,
+      window_minutes: windowMinutes,
     })
     return data
   },
