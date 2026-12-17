@@ -6,7 +6,7 @@ It connects live ESP32 hardware telemetry (via **HiveMQ Cloud MQTT**) and histor
 
 ---
 
-## Why This Project Exists (In Plain English)
+## Why This Project Exists 
 
 When testing an electric vehicle or electric buggy battery pack on a bench or track:
 1. **Temperature rises slowly, but damage happens fast:** By the time a driver notices a hot pack, cell temperatures may already be approaching warning (`45°C`) or critical (`55°C`) limits.
